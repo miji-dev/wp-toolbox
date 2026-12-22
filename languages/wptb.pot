@@ -2,17 +2,17 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-22T16:50:14+00:00\n"
 "Project-Id-Version: wp toolbox 4.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-25T22:25:24+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 3.0.0-alpha-30de3b3\n"
 "X-Domain: wptb\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: wp-toolbox.php:3
@@ -64,7 +64,6 @@ msgstr ""
 msgid "These pages still use shortcodes or the map widget of wp toolbox 3 (YouTube, Google Maps, Analytics opt-out, cookie settings button), which now show nothing:"
 msgstr ""
 
-#. translators: %d: number of further pages
 #: src/Migration/MigrationNotice.php:47
 #, php-format
 msgid "and %d more."
@@ -1016,75 +1015,115 @@ msgstr ""
 msgid "If the theme or a plugin asks for a size that doesn't exist, WordPress uses the next larger one. Only disable sizes you know are unused."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:33
+#: src/Modules/Security/SecurityModule.php:39
 msgid "Security"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:37
-msgid "Closes doors WordPress leaves open by default. Login protection (hiding usernames, login errors, brute force) is best left to Wordfence, which does it by default."
+#: src/Modules/Security/SecurityModule.php:43
+msgid "Closes doors WordPress leaves open by default. Login protection (login errors, brute force) is best left to Wordfence, which does it by default."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:45
+#: src/Modules/Security/SecurityModule.php:51
 msgid "Disable XML-RPC"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:46
+#: src/Modules/Security/SecurityModule.php:52
 msgid "Switches off the old XML-RPC interface (xmlrpc.php) completely."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:47
+#: src/Modules/Security/SecurityModule.php:53
 msgid "Answers every request to xmlrpc.php with 403 \"forbidden\" right after WordPress has loaded, disables all XML-RPC methods, and removes the X-Pingback header that advertises the interface."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:48
+#: src/Modules/Security/SecurityModule.php:54
 msgid "XML-RPC predates the REST API and is hardly used anymore, but it is a favourite target: attackers use it to try hundreds of passwords in a single request and to misuse sites for attacks on others."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:49
+#: src/Modules/Security/SecurityModule.php:55
 msgid "Tools that still use XML-RPC stop working with this site, e.g. Jetpack and some older publishing apps."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:54
+#: src/Modules/Security/SecurityModule.php:60
 msgid "Disable the theme and plugin file editor"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:55
+#: src/Modules/Security/SecurityModule.php:61
 msgid "Removes the code editors under Appearance → Theme File Editor and Tools → Plugin File Editor for everyone, including administrators. Installing and updating plugins and themes keeps working."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:56
+#: src/Modules/Security/SecurityModule.php:62
 msgid "Denies the edit_themes, edit_plugins and edit_files capabilities to all users, which is what WordPress' DISALLOW_FILE_EDIT constant does, but switchable."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:57
+#: src/Modules/Security/SecurityModule.php:63
 msgid "Anyone who gets into an admin account could use the editor to run their own code on the server. Editing live code is also an easy way to break a site."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:58
+#: src/Modules/Security/SecurityModule.php:64
 msgid "Changes to a child theme (e.g. Hello Elementor's functions.php) have to be made via FTP or a deployment instead."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:63
+#: src/Modules/Security/SecurityModule.php:69
 msgid "Send security headers"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:64
+#: src/Modules/Security/SecurityModule.php:70
 msgid "Tells browsers to be stricter with your site: other sites may not show your pages in a frame, file types are not guessed, and only your domain (not the full address) is passed on when visitors follow a link to another site. The header that reveals the PHP version is removed."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:65
+#: src/Modules/Security/SecurityModule.php:71
 msgid "Sends X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin, and removes X-Powered-By. On Apache and LiteSpeed servers the same rules are also written to .htaccess (in a block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin), so they also reach pages served from a page cache like WP-Optimize, and static files."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:66
+#: src/Modules/Security/SecurityModule.php:72
 msgid "These headers protect visitors against clickjacking (your page invisibly framed by another site) and content sniffing attacks, and give other sites less information about your visitors."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:67
+#: src/Modules/Security/SecurityModule.php:73
 msgid "Other websites can no longer show your pages in an iframe; the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:115
+#: src/Modules/Security/SecurityModule.php:78
+msgid "Hide login names from visitors"
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:79
+msgid "Visitors who are not logged in can no longer look up the site's users and their login names. Logged-in users, the block editor and the Elementor editor see the users as before."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:80
+msgid "Answers the REST API's user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 \"not logged in\" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), and leaves the users out of the XML sitemap. Author archives (example.com/?author=1) are removed under Blog features → Remove archive pages."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:81
+msgid "Out of the box, anyone can fetch the list of everyone who has published something, with their login names. That gives attackers half of every login, which they then try with common passwords."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:82
+msgid "Apps and services that read the user list without logging in (rare) no longer see it."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:87
+msgid "Block readme.html and license.txt"
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:88
+msgid "The files readme.html and license.txt in the WordPress folder answer \"not found\". They reveal which WordPress version the site runs, which helps attackers pick known weaknesses."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:89
+msgid "Writes a rewrite rule to .htaccess (in the block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:90
+msgid "WordPress puts these files back with every update, so deleting them helps only until the next one."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:155
+msgid "You are not currently logged in."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:176
 msgid "XML-RPC services are disabled on this site."
 msgstr ""
 

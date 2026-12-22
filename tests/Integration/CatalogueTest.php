@@ -83,6 +83,8 @@ final class CatalogueTest extends WP_UnitTestCase {
 			'security.disable_xmlrpc',
 			'security.disable_file_editor',
 			'security.security_headers',
+			'security.block_user_enumeration',
+			'security.block_version_files',
 			'admin.hide_update_notices_for_non_admins',
 			'admin.disable_admin_email_check',
 			'dashboard.hide_widgets',

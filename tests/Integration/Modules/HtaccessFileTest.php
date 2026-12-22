@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Miji\Toolbox\Tests\Integration\Modules;
 
-use Miji\Toolbox\Modules\Security\HeadersFile;
+use Miji\Toolbox\Modules\Security\HtaccessFile;
 use WP_UnitTestCase;
 
-final class HeadersFileTest extends WP_UnitTestCase {
+final class HtaccessFileTest extends WP_UnitTestCase {
 	private const EXISTING = "# BEGIN WordPress\n<IfModule mod_rewrite.c>\nRewriteEngine On\n</IfModule>\n# END WordPress\n\n# BEGIN WP-Optimize Browser Cache\nExpiresActive On\n# END WP-Optimize Browser Cache\n";
 
 	private string $file;
@@ -39,11 +39,41 @@ final class HeadersFileTest extends WP_UnitTestCase {
 			"\tHeader unset X-Powered-By",
 			"\tHeader always unset X-Powered-By",
 			'</IfModule>',
-		], HeadersFile::rules());
+		], HtaccessFile::headerRules());
+	}
+
+	public function test_version_file_rules_answer_404_for_the_files_in_the_wordpress_folder_only(): void {
+		// mod_rewrite, not "Require all denied": WordPress' permalinks already need the override rewrite rules use,
+		// while access rules need AuthConfig, which a host may not allow (every request would then fail with 500)
+		$this->assertSame([
+			'<IfModule mod_rewrite.c>',
+			"\tRewriteEngine On",
+			"\tRewriteRule ^(readme\\.html|license\\.txt)$ - [NC,R=404,L]",
+			'</IfModule>',
+		], HtaccessFile::versionFileRules());
+	}
+
+	public function test_several_rule_sets_share_one_block(): void {
+		(new HtaccessFile($this->file, apache: true))->sync([...HtaccessFile::headerRules(), ...HtaccessFile::versionFileRules()]);
+
+		$this->assertSame(1, substr_count($this->content(), '# BEGIN wp-toolbox'));
+		$this->assertStringContainsString("</IfModule>\n<IfModule mod_rewrite.c>\n", $this->content());
+	}
+
+	public function test_a_changed_rule_set_rewrites_the_block_in_place(): void {
+		$file = new HtaccessFile($this->file, apache: true);
+		$file->sync([...HtaccessFile::headerRules(), ...HtaccessFile::versionFileRules()]);
+
+		$file->sync(HtaccessFile::versionFileRules());
+
+		$this->assertSame(1, substr_count($this->content(), '# BEGIN wp-toolbox'));
+		$this->assertStringNotContainsString('Header', $this->content());
+		$this->assertStringContainsString('RewriteRule ^(readme', $this->content());
+		$this->assertStringStartsWith(self::EXISTING, $this->content());
 	}
 
 	public function test_block_is_added_next_to_other_blocks_which_stay_untouched(): void {
-		(new HeadersFile($this->file, apache: true))->sync(true);
+		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
 
 		$this->assertStringStartsWith(self::EXISTING, $this->content());
 		$this->assertStringContainsString("# BEGIN wp-toolbox\n", $this->content());
@@ -52,14 +82,14 @@ final class HeadersFileTest extends WP_UnitTestCase {
 	}
 
 	public function test_syncing_again_changes_nothing(): void {
-		$file = new HeadersFile($this->file, apache: true);
-		$file->sync(true);
+		$file = new HtaccessFile($this->file, apache: true);
+		$file->sync(HtaccessFile::headerRules());
 		$first = $this->content();
 		touch($this->file, time() - 60);
 		clearstatcache();
 		$mtime = filemtime($this->file);
 
-		$file->sync(true);
+		$file->sync(HtaccessFile::headerRules());
 
 		$this->assertSame($first, $this->content());
 		clearstatcache();
@@ -67,25 +97,25 @@ final class HeadersFileTest extends WP_UnitTestCase {
 	}
 
 	public function test_removing_restores_the_original_file(): void {
-		$file = new HeadersFile($this->file, apache: true);
-		$file->sync(true);
+		$file = new HtaccessFile($this->file, apache: true);
+		$file->sync(HtaccessFile::headerRules());
 
-		$file->sync(false);
+		$file->sync([]);
 
 		$this->assertSame(self::EXISTING, $this->content());
 	}
 
 	public function test_remove_also_works_without_apache_detection(): void {
 		// deactivation and uninstall clean up regardless of the server
-		(new HeadersFile($this->file, apache: true))->sync(true);
+		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
 
-		(new HeadersFile($this->file, apache: false))->remove();
+		(new HtaccessFile($this->file, apache: false))->remove();
 
 		$this->assertSame(self::EXISTING, $this->content());
 	}
 
 	public function test_nothing_is_written_on_servers_without_htaccess(): void {
-		(new HeadersFile($this->file, apache: false))->sync(true);
+		(new HtaccessFile($this->file, apache: false))->sync(HtaccessFile::headerRules());
 
 		$this->assertSame(self::EXISTING, $this->content());
 	}
@@ -93,20 +123,20 @@ final class HeadersFileTest extends WP_UnitTestCase {
 	public function test_a_missing_file_is_created_only_when_needed(): void {
 		unlink($this->file);
 
-		(new HeadersFile($this->file, apache: true))->sync(false);
+		(new HtaccessFile($this->file, apache: true))->sync([]);
 		$this->assertFileDoesNotExist($this->file);
 
-		(new HeadersFile($this->file, apache: true))->sync(true);
+		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
 		$this->assertStringContainsString('# BEGIN wp-toolbox', $this->content());
 	}
 
 	public function test_a_read_only_file_is_left_alone_without_errors(): void {
 		chmod($this->file, 0444);
 		try {
-			(new HeadersFile($this->file, apache: true))->sync(true);
+			(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
 			$this->assertSame(self::EXISTING, $this->content());
 
-			(new HeadersFile($this->file, apache: true))->remove();
+			(new HtaccessFile($this->file, apache: true))->remove();
 			$this->assertSame(self::EXISTING, $this->content());
 		} finally {
 			chmod($this->file, 0644);
@@ -114,24 +144,24 @@ final class HeadersFileTest extends WP_UnitTestCase {
 	}
 
 	public function test_windows_line_endings_are_no_reason_to_rewrite(): void {
-		$file = new HeadersFile($this->file, apache: true);
-		$file->sync(true);
+		$file = new HtaccessFile($this->file, apache: true);
+		$file->sync(HtaccessFile::headerRules());
 		file_put_contents($this->file, str_replace("\n", "\r\n", $this->content()));
 		$before = $this->content();
 
-		$file->sync(true);
+		$file->sync(HtaccessFile::headerRules());
 
 		$this->assertSame($before, $this->content());
 	}
 
 	public function test_the_site_language_does_not_matter(): void {
 		// WordPress' own marker comments are translated; a language switch would rewrite the file
-		$file = new HeadersFile($this->file, apache: true);
-		$file->sync(true);
+		$file = new HtaccessFile($this->file, apache: true);
+		$file->sync(HtaccessFile::headerRules());
 		$before = $this->content();
 		switch_to_locale('de_DE');
 
-		$file->sync(true);
+		$file->sync(HtaccessFile::headerRules());
 
 		restore_previous_locale();
 		$this->assertSame($before, $this->content());
@@ -142,7 +172,7 @@ final class HeadersFileTest extends WP_UnitTestCase {
 		// written next to it and renamed: Apache never reads a half-written .htaccess
 		chmod($this->file, 0604);
 
-		(new HeadersFile($this->file, apache: true))->sync(true);
+		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
 
 		clearstatcache();
 		$this->assertSame('0604', substr(sprintf('%o', fileperms($this->file)), -4));

@@ -12,5 +12,5 @@ delete_site_transient('wptb_update_stable');
 delete_site_transient('wptb_update_beta');
 
 // normally already gone (removed on deactivation)
-require_once __DIR__ . '/src/Modules/Security/HeadersFile.php';
-(new \Miji\Toolbox\Modules\Security\HeadersFile())->remove();
+require_once __DIR__ . '/src/Modules/Security/HtaccessFile.php';
+(new \Miji\Toolbox\Modules\Security\HtaccessFile())->remove();

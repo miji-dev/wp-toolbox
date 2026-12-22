@@ -40,7 +40,7 @@ spl_autoload_register(function ($class) {
 
 // server rules written by the plugin (security headers in .htaccess) must not outlive it
 register_deactivation_hook(__FILE__, function () {
-	(new \Miji\Toolbox\Modules\Security\HeadersFile())->remove();
+	(new \Miji\Toolbox\Modules\Security\HtaccessFile())->remove();
 });
 
 add_action('init', function () {

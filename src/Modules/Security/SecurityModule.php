@@ -8,21 +8,27 @@ use Closure;
 use Miji\Toolbox\Module;
 use Miji\Toolbox\Settings\Field;
 use Miji\Toolbox\Settings\Settings;
+use WP_Error;
+use WP_REST_Request;
+use WP_Sitemaps_Provider;
 
 /**
  * Closes attack surface that WordPress leaves open by default.
  *
- * Login protection (brute force, hidden usernames, generic login errors, application passwords) is left to
- * Wordfence, which does all of that by default.
+ * Login protection (brute force, generic login errors, application passwords) is left to Wordfence, which does all
+ * of that by default. Hiding login names is done here too, since a site may run without Wordfence.
  */
 final class SecurityModule implements Module {
 	private const FILE_EDIT_CAPS = ['edit_themes', 'edit_plugins', 'edit_files'];
 
-	/** @var Closure(): bool */
-	private Closure $headersEnabled;
+	// core matches routes case-insensitively, so /wp/v2/USERS reaches the same endpoint
+	private const USERS_ROUTE = '#^/wp/v2/users(?:/|$)#i';
 
-	public function __construct(private readonly ?HeadersFile $headersFile = null) {
-		$this->headersEnabled = static fn (): bool => false;
+	/** @var Closure(): list<string> */
+	private Closure $htaccessRules;
+
+	public function __construct(private readonly ?HtaccessFile $htaccessFile = null) {
+		$this->htaccessRules = static fn (): array => [];
 	}
 
 	public function id(): string {
@@ -34,7 +40,7 @@ final class SecurityModule implements Module {
 	}
 
 	public function description(): string {
-		return __('Closes doors WordPress leaves open by default. Login protection (hiding usernames, login errors, brute force) is best left to Wordfence, which does it by default.', 'wptb');
+		return __('Closes doors WordPress leaves open by default. Login protection (login errors, brute force) is best left to Wordfence, which does it by default.', 'wptb');
 	}
 
 	public function fields(): array {
@@ -66,6 +72,23 @@ final class SecurityModule implements Module {
 				why: __('These headers protect visitors against clickjacking (your page invisibly framed by another site) and content sniffing attacks, and give other sites less information about your visitors.', 'wptb'),
 				sideEffects: __('Other websites can no longer show your pages in an iframe; the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins.', 'wptb'),
 			),
+			Field::bool(
+				'block_user_enumeration',
+				true,
+				__('Hide login names from visitors', 'wptb'),
+				what: __('Visitors who are not logged in can no longer look up the site\'s users and their login names. Logged-in users, the block editor and the Elementor editor see the users as before.', 'wptb'),
+				how: __('Answers the REST API\'s user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 "not logged in" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), and leaves the users out of the XML sitemap. Author archives (example.com/?author=1) are removed under Blog features → Remove archive pages.', 'wptb'),
+				why: __('Out of the box, anyone can fetch the list of everyone who has published something, with their login names. That gives attackers half of every login, which they then try with common passwords.', 'wptb'),
+				sideEffects: __('Apps and services that read the user list without logging in (rare) no longer see it.', 'wptb'),
+			),
+			Field::bool(
+				'block_version_files',
+				true,
+				__('Block readme.html and license.txt', 'wptb'),
+				what: __('The files readme.html and license.txt in the WordPress folder answer "not found". They reveal which WordPress version the site runs, which helps attackers pick known weaknesses.', 'wptb'),
+				how: __('Writes a rewrite rule to .htaccess (in the block marked "wp-toolbox", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration.', 'wptb'),
+				why: __('WordPress puts these files back with every update, so deleting them helps only until the next one.', 'wptb'),
+			),
 		];
 	}
 
@@ -95,19 +118,57 @@ final class SecurityModule implements Module {
 			add_action('send_headers', [$this, 'removePoweredByHeader']);
 		}
 
+		if ($on('block_user_enumeration')) {
+			add_filter('rest_pre_dispatch', [$this, 'denyUsersRouteToVisitors'], 10, 3);
+			add_filter('oembed_response_data', [$this, 'nameSiteInsteadOfAuthor']);
+			add_filter('wp_sitemaps_add_provider', [$this, 'dropUsersSitemap'], 10, 2);
+		}
+
 		// .htaccess is only written from the admin (where file access is expected): on every admin page, so it also
 		// happens after an update, and right after the settings were saved
-		$this->headersEnabled = static fn (): bool => $on('security_headers');
-		add_action('admin_init', [$this, 'syncHeadersFile']);
-		add_action('add_option_' . Settings::OPTION, [$this, 'syncHeadersFile']);
-		add_action('update_option_' . Settings::OPTION, [$this, 'syncHeadersFile']);
+		$this->htaccessRules = static fn (): array => [
+			...($on('security_headers') ? HtaccessFile::headerRules() : []),
+			...($on('block_version_files') ? HtaccessFile::versionFileRules() : []),
+		];
+		add_action('admin_init', [$this, 'syncHtaccessFile']);
+		add_action('add_option_' . Settings::OPTION, [$this, 'syncHtaccessFile']);
+		add_action('update_option_' . Settings::OPTION, [$this, 'syncHtaccessFile']);
 	}
 
 	/**
-	 * Reads the setting when called: after saving, it already has the new value.
+	 * Reads the settings when called: after saving, they already have the new values.
 	 */
-	public function syncHeadersFile(): void {
-		($this->headersFile ?? new HeadersFile())->sync(($this->headersEnabled)());
+	public function syncHtaccessFile(): void {
+		($this->htaccessFile ?? new HtaccessFile())->sync(($this->htaccessRules)());
+	}
+
+	/**
+	 * Only visitors: editors lack list_users but the block editor still lists the authors for them. Runs on embedded
+	 * requests too (a post's _embed=author), which go through the same dispatch.
+	 *
+	 * @param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function denyUsersRouteToVisitors(mixed $result, mixed $server, WP_REST_Request $request): mixed {
+		if ($result !== null || is_user_logged_in() || preg_match(self::USERS_ROUTE, $request->get_route()) !== 1) {
+			return $result;
+		}
+		return new WP_Error('rest_not_logged_in', __('You are not currently logged in.', 'wptb'), ['status' => 401]);
+	}
+
+	/**
+	 * What core sends for anything without an author: the author link would contain the login name.
+	 *
+	 * @param array<string, mixed> $data
+	 * @return array<string, mixed>
+	 */
+	public function nameSiteInsteadOfAuthor(array $data): array {
+		$data['author_name'] = get_bloginfo('name');
+		$data['author_url'] = home_url();
+		return $data;
+	}
+
+	public function dropUsersSitemap(WP_Sitemaps_Provider|false $provider, string $name): WP_Sitemaps_Provider|false {
+		return $name === 'users' ? false : $provider;
 	}
 
 	public function blockXmlrpcRequest(): void {
@@ -138,7 +199,7 @@ final class SecurityModule implements Module {
 	 * @return array<string, string>
 	 */
 	public function addSecurityHeaders(array $headers): array {
-		return array_merge($headers, HeadersFile::HEADERS);
+		return array_merge($headers, HtaccessFile::HEADERS);
 	}
 
 	public function removePoweredByHeader(): void {

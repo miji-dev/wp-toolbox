@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Miji\Toolbox\Modules\Security;
 
 /**
- * The security headers as Apache/LiteSpeed rules in .htaccess.
+ * The plugin's Apache/LiteSpeed rules in .htaccess, in one marked block.
  *
  * Headers sent from PHP never reach pages that a page cache (e.g. WP-Optimize) serves without running WordPress,
- * nor static files. The server adds these to every response. Written with WordPress' own marker functions, like
- * WP-Optimize and WordPress itself do.
+ * nor static files, and static files like readme.html never run PHP at all: only the server can handle them.
  */
-final class HeadersFile {
+final class HtaccessFile {
 	public const MARKER = 'wp-toolbox';
 	private const COMMENT = '# Added by the wp toolbox plugin (Settings → Toolbox → Security). Changes here are overwritten.';
 
@@ -29,7 +28,7 @@ final class HeadersFile {
 	}
 
 	/**
-	 * Rules without the marker comments.
+	 * The security headers.
 	 *
 	 * Each header is removed from both of Apache's header tables and set once: PHP's own copy sits in one table or
 	 * the other depending on how PHP runs (module or FastCGI), and a doubled X-Frame-Options is ignored by browsers.
@@ -37,7 +36,7 @@ final class HeadersFile {
 	 *
 	 * @return list<string>
 	 */
-	public static function rules(): array {
+	public static function headerRules(): array {
 		$rules = ['<IfModule mod_headers.c>'];
 		foreach (self::HEADERS as $name => $value) {
 			$rules[] = "\tHeader unset $name";
@@ -50,13 +49,33 @@ final class HeadersFile {
 	}
 
 	/**
-	 * Writes or removes the block, only if it differs from what's there.
+	 * readme.html and license.txt name the WordPress version; core updates put them back, so deleting them is no fix.
+	 *
+	 * A rewrite rule rather than an access rule: WordPress' permalinks already need the override rewrite rules use,
+	 * access rules need AuthConfig, which a host may not allow (every request would then fail with 500). The pattern
+	 * is relative to the folder of the .htaccess, so files of the same name in plugins are not affected.
+	 *
+	 * @return list<string>
 	 */
-	public function sync(bool $enabled): void {
+	public static function versionFileRules(): array {
+		return [
+			'<IfModule mod_rewrite.c>',
+			"\tRewriteEngine On",
+			"\tRewriteRule ^(readme\\.html|license\\.txt)$ - [NC,R=404,L]",
+			'</IfModule>',
+		];
+	}
+
+	/**
+	 * Writes the block with these rules, or removes it when there are none; only if it differs from what's there.
+	 *
+	 * @param list<string> $rules
+	 */
+	public function sync(array $rules): void {
 		if (!$this->serverReadsHtaccess()) {
 			return;
 		}
-		if (!$enabled) {
+		if ($rules === []) {
 			$this->remove();
 			return;
 		}
@@ -64,12 +83,13 @@ final class HeadersFile {
 		$file = $this->file();
 		$content = is_file($file) ? (string) file_get_contents($file) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file next to WordPress
 		$current = preg_match(self::pattern(), $content, $m) ? $m[0] : null;
-		if ($current !== null && self::normalize($current) === self::block()) {
+		$block = self::block($rules);
+		if ($current !== null && self::normalize($current) === $block) {
 			return;
 		}
 		$updated = $current !== null
-			? str_replace($current, (preg_match('/^\r?\n/', $current) ? "\n" : '') . self::block() . "\n", $content)
-			: ($content === '' ? '' : rtrim($content, "\r\n") . "\n\n") . self::block() . "\n";
+			? str_replace($current, (preg_match('/^\r?\n/', $current) ? "\n" : '') . $block . "\n", $content)
+			: ($content === '' ? '' : rtrim($content, "\r\n") . "\n\n") . $block . "\n";
 		$this->replace($file, $updated);
 	}
 
@@ -90,9 +110,11 @@ final class HeadersFile {
 
 	/**
 	 * The block as written: markers, a fixed comment (not translated, so a language switch changes nothing), rules.
+	 *
+	 * @param list<string> $rules
 	 */
-	private static function block(): string {
-		return implode("\n", ['# BEGIN ' . self::MARKER, self::COMMENT, ...self::rules(), '# END ' . self::MARKER]);
+	private static function block(array $rules): string {
+		return implode("\n", ['# BEGIN ' . self::MARKER, self::COMMENT, ...$rules, '# END ' . self::MARKER]);
 	}
 
 	/**

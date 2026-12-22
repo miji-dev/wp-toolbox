@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Miji\Toolbox\Tests\Integration\Modules;
 
-use Miji\Toolbox\Modules\Security\HeadersFile;
+use Miji\Toolbox\Modules\Security\HtaccessFile;
 use Miji\Toolbox\Modules\Security\SecurityModule;
 use Miji\Toolbox\Settings\Settings;
 use Miji\Toolbox\Tests\Support\DefaultsOff;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_Sitemaps_Provider;
 use WP_UnitTestCase;
 
 final class SecurityModuleTest extends WP_UnitTestCase {
@@ -18,7 +21,7 @@ final class SecurityModuleTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		$this->htaccess = (string) wp_tempnam('htaccess');
-		$this->module = new SecurityModule(new HeadersFile($this->htaccess, apache: true));
+		$this->module = new SecurityModule(new HtaccessFile($this->htaccess, apache: true));
 		$this->admin = self::factory()->user->create(['role' => 'administrator']);
 	}
 
@@ -36,12 +39,119 @@ final class SecurityModuleTest extends WP_UnitTestCase {
 
 	public function test_off_changes_nothing(): void {
 		$this->enable([]);
-		$this->module->syncHeadersFile();
+		$this->module->syncHtaccessFile();
 
 		$this->assertTrue(apply_filters('xmlrpc_enabled', true));
 		$this->assertTrue(user_can($this->admin, 'edit_plugins'));
 		$this->assertSame([], apply_filters('wp_headers', []));
 		$this->assertStringNotContainsString('wp-toolbox', (string) file_get_contents($this->htaccess));
+		$this->assertSame(200, $this->anonymous('GET', '/wp/v2/users')->get_status());
+	}
+
+	public function test_new_fields_are_on_by_default(): void {
+		$defaults = array_column(array_map(static fn ($f): array => ['key' => $f->key, 'default' => $f->default], $this->module->fields()), 'default', 'key');
+
+		$this->assertTrue($defaults['block_user_enumeration']);
+		$this->assertTrue($defaults['block_version_files']);
+	}
+
+	// --- user enumeration ------------------------------------------------------------------------------
+
+	private function anonymous(string $method, string $route): WP_REST_Response {
+		wp_set_current_user(0);
+		return rest_do_request(new WP_REST_Request($method, $route));
+	}
+
+	private function publishedAuthor(): int {
+		$author = self::factory()->user->create(['role' => 'author', 'user_login' => 'secret-login', 'user_nicename' => 'secret-login']);
+		self::factory()->post->create(['post_author' => $author, 'post_status' => 'publish']);
+		return $author;
+	}
+
+	public function test_off_anonymous_visitors_see_the_authors_like_in_core(): void {
+		$author = $this->publishedAuthor();
+		$this->enable([]);
+
+		$list = $this->anonymous('GET', '/wp/v2/users');
+		$single = $this->anonymous('GET', "/wp/v2/users/$author");
+
+		$this->assertSame(200, $list->get_status());
+		$this->assertContains('secret-login', array_column((array) $list->get_data(), 'slug'));
+		$this->assertSame(200, $single->get_status());
+	}
+
+	public function test_anonymous_visitors_get_no_user_list_and_no_single_user(): void {
+		$author = $this->publishedAuthor();
+		$this->enable(['block_user_enumeration' => true]);
+
+		foreach (['/wp/v2/users', '/wp/v2/users/', "/wp/v2/users/$author", '/wp/v2/USERS', "/WP/V2/Users/$author"] as $route) {
+			$response = $this->anonymous('GET', $route);
+			$this->assertSame(401, $response->get_status(), $route);
+			$this->assertStringNotContainsString('secret-login', (string) wp_json_encode($response->get_data()), $route);
+		}
+	}
+
+	public function test_other_routes_stay_open_to_visitors(): void {
+		$this->publishedAuthor();
+		$this->enable(['block_user_enumeration' => true]);
+
+		$this->assertSame(200, $this->anonymous('GET', '/wp/v2/posts')->get_status());
+		$this->assertSame(404, $this->anonymous('GET', '/wp/v2/users-settings')->get_status(), 'a route that merely starts with the same letters is not caught');
+	}
+
+	public function test_embedded_authors_of_posts_are_not_shown_to_visitors(): void {
+		$this->publishedAuthor();
+		$this->enable(['block_user_enumeration' => true]);
+
+		$request = new WP_REST_Request('GET', '/wp/v2/posts');
+		wp_set_current_user(0);
+		$data = rest_get_server()->response_to_data(rest_do_request($request), true);
+
+		$this->assertStringNotContainsString('secret-login', (string) wp_json_encode($data));
+	}
+
+	public function test_logged_in_editors_keep_the_author_list_of_the_block_editor(): void {
+		$author = $this->publishedAuthor();
+		$this->enable(['block_user_enumeration' => true]);
+		// editors may not list_users: the block editor's author dropdown still asks for the authors (core-data uses
+		// who=authors, which WP_User_Query reports as deprecated)
+		$this->setExpectedDeprecated('WP_User_Query');
+		wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
+
+		$request = new WP_REST_Request('GET', '/wp/v2/users');
+		$request->set_param('who', 'authors');
+		$response = rest_do_request($request);
+
+		$this->assertSame(200, $response->get_status());
+		$this->assertContains($author, array_column((array) $response->get_data(), 'id'));
+		$this->assertSame(200, rest_do_request(new WP_REST_Request('GET', "/wp/v2/users/$author"))->get_status());
+	}
+
+	public function test_oembed_data_names_the_site_instead_of_the_author(): void {
+		$this->set_permalink_structure('/%postname%/');
+		$post = get_post(self::factory()->post->create(['post_author' => $this->publishedAuthor(), 'post_status' => 'publish']));
+		$this->assertNotNull($post);
+
+		$this->enable([]);
+		$core = (array) get_oembed_response_data($post, 600);
+		$this->assertStringContainsString('secret-login', (string) $core['author_url'], 'core links the author archive');
+
+		$this->enable(['block_user_enumeration' => true]);
+		$data = (array) get_oembed_response_data($post, 600);
+
+		$this->assertSame(get_bloginfo('name'), $data['author_name']);
+		$this->assertSame(home_url(), $data['author_url']);
+	}
+
+	public function test_users_sitemap_is_dropped(): void {
+		$provider = $this->createMock(WP_Sitemaps_Provider::class);
+
+		$this->enable([]);
+		$this->assertSame($provider, apply_filters('wp_sitemaps_add_provider', $provider, 'users'));
+
+		$this->enable(['block_user_enumeration' => true]);
+		$this->assertFalse(apply_filters('wp_sitemaps_add_provider', $provider, 'users'));
+		$this->assertSame($provider, apply_filters('wp_sitemaps_add_provider', $provider, 'posts'));
 	}
 
 	// --- XML-RPC -------------------------------------------------------------------------------------
@@ -100,19 +210,39 @@ final class SecurityModuleTest extends WP_UnitTestCase {
 	public function test_server_rules_are_written_in_the_admin_and_after_saving(): void {
 		$this->enable(['security_headers' => true]);
 
-		$this->module->syncHeadersFile();
+		$this->module->syncHtaccessFile();
 		$this->assertStringContainsString('# BEGIN wp-toolbox', (string) file_get_contents($this->htaccess));
 
 		foreach (['admin_init', 'add_option_' . Settings::OPTION, 'update_option_' . Settings::OPTION] as $hook) {
-			$this->assertNotFalse(has_action($hook, [$this->module, 'syncHeadersFile']), $hook);
+			$this->assertNotFalse(has_action($hook, [$this->module, 'syncHtaccessFile']), $hook);
 		}
 	}
 
+	public function test_version_files_are_blocked_by_server_rules(): void {
+		$this->enable(['block_version_files' => true]);
+
+		$this->module->syncHtaccessFile();
+
+		$content = (string) file_get_contents($this->htaccess);
+		$this->assertStringContainsString('RewriteRule ^(readme\\.html|license\\.txt)$ - [NC,R=404,L]', $content);
+		$this->assertStringNotContainsString('Header', $content, 'the security headers stay off');
+	}
+
+	public function test_both_rule_sets_share_the_block(): void {
+		$this->enable(['security_headers' => true, 'block_version_files' => true]);
+
+		$this->module->syncHtaccessFile();
+
+		$content = (string) file_get_contents($this->htaccess);
+		$this->assertStringContainsString('Header always set X-Frame-Options', $content);
+		$this->assertStringContainsString('RewriteRule ^(readme', $content);
+	}
+
 	public function test_server_rules_are_removed_when_switched_off(): void {
-		(new HeadersFile($this->htaccess, apache: true))->sync(true);
+		(new HtaccessFile($this->htaccess, apache: true))->sync(HtaccessFile::headerRules());
 		$this->enable([]);
 
-		$this->module->syncHeadersFile();
+		$this->module->syncHtaccessFile();
 
 		$this->assertStringNotContainsString('wp-toolbox', (string) file_get_contents($this->htaccess));
 	}
