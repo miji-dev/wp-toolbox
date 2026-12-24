@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T16:32:46+00:00\n"
-"Project-Id-Version: wp toolbox 4.3.0\n"
+"POT-Creation-Date: 2026-12-24T21:40:51+00:00\n"
+"Project-Id-Version: wp toolbox 4.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
 "X-Domain: wptb\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -37,6 +37,10 @@ msgstr ""
 #. Author URI of the plugin
 #: wp-toolbox.php:10
 msgid "https://www.miji.dev"
+msgstr ""
+
+#: src/Admin/MultisiteNotice.php:23
+msgid "wp toolbox does not run in a multisite network, only on single sites. None of its features are active here. Deactivate the plugin to hide this notice."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:30

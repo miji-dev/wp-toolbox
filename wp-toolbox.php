@@ -44,5 +44,5 @@ register_deactivation_hook(__FILE__, function () {
 });
 
 add_action('init', function () {
-	\Miji\Toolbox\Plugin::boot(__FILE__);
+	\Miji\Toolbox\Plugin::boot(__FILE__, is_multisite());
 }, 0);

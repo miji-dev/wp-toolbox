@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wp toolbox 4.0.0-alpha.1\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
-"POT-Creation-Date: 2026-12-24T15:58:19+00:00\n"
+"POT-Creation-Date: 2026-12-24T21:40:51+00:00\n"
 "PO-Revision-Date: 2026-09-25 12:00+0200\n"
 "Last-Translator: Michael Stahl\n"
 "Language-Team: Michael Stahl\n"
@@ -41,6 +41,10 @@ msgstr "Michael Stahl"
 #: wp-toolbox.php:10
 msgid "https://www.miji.dev"
 msgstr "https://www.miji.dev"
+
+#: src/Admin/MultisiteNotice.php:23
+msgid "wp toolbox does not run in a multisite network, only on single sites. None of its features are active here. Deactivate the plugin to hide this notice."
+msgstr "wp toolbox läuft nicht in einem Multisite-Netzwerk, sondern nur auf einzelnen Websites. Hier ist keine der Funktionen aktiv. Deaktivieren Sie das Plugin, um diesen Hinweis auszublenden."
 
 #: src/Admin/SettingsPage.php:30 src/Admin/SettingsPage.php:37
 msgid "Toolbox"

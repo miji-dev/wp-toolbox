@@ -12,7 +12,7 @@ WP-Optimize and Elementor without duplicating what they do.
 
 - WordPress 7.1+
 - PHP 8.3+
-- Single site (no multisite)
+- Single site (in a multisite network the plugin only shows a notice and does nothing else)
 
 ## Install & updates
 

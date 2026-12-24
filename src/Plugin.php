@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Miji\Toolbox;
 
+use Miji\Toolbox\Admin\MultisiteNotice;
 use Miji\Toolbox\Admin\SettingsController;
 use Miji\Toolbox\Cli\SettingsCommand;
 use Miji\Toolbox\Cli\SettingsTool;
@@ -44,8 +45,13 @@ final class Plugin {
 	 * Entry point, called from the main plugin file on init (priority 0): translations can be loaded,
 	 * other plugins and the theme are set up, and post types registered at the default priority come later.
 	 */
-	public static function boot(string $file): void {
+	public static function boot(string $file, bool $multisite): void {
 		load_plugin_textdomain('wptb', false, dirname(plugin_basename($file)) . '/languages');
+
+		if ($multisite) {
+			(new MultisiteNotice())->register();
+			return;
+		}
 
 		$overrides = defined('WPTB_SETTINGS') && is_array(WPTB_SETTINGS) ? WPTB_SETTINGS : [];
 
