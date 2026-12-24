@@ -4,20 +4,36 @@ declare(strict_types=1);
 
 namespace Miji\Toolbox\Support;
 
-use Closure;
 use Miji\Toolbox\Settings\Settings;
+use Throwable;
 
 /**
  * Empties the page cache when the settings change, so visitors don't get pages built with the old settings
  * (e.g. archive pages that were just removed, or pages without the new security headers).
- *
- * Supports WP-Optimize, the page cache of the usual setup.
  */
 final class PageCache {
+	/** Public functions of the cache plugins, for those that have one. */
+	private const FUNCTIONS = [
+		'wpo_cache_flush', // WP-Optimize
+		'rocket_clean_domain', // WP Rocket
+		'w3tc_flush_posts', // W3 Total Cache: its page cache only
+		'wp_cache_clear_cache', // WP Super Cache
+		'wpfc_clear_all_cache', // WP Fastest Cache
+		'sg_cachepress_purge_cache', // SiteGround Speed Optimizer
+	];
+
+	/** Hooks other cache plugins listen to; without the plugin, firing them does nothing. */
+	private const HOOKS = [
+		'litespeed_purge_all',
+		'cache_enabler_clear_complete_cache',
+		'breeze_clear_all_cache',
+		'wphb_clear_page_cache', // Hummingbird
+	];
+
 	/**
-	 * @param Closure(): void|null $flush for tests; default: WP-Optimize's wpo_cache_flush() if it exists
+	 * @param list<string> $functions for tests
 	 */
-	public function __construct(private readonly ?Closure $flush = null) {
+	public function __construct(private readonly array $functions = self::FUNCTIONS) {
 	}
 
 	public function register(): void {
@@ -26,10 +42,24 @@ final class PageCache {
 	}
 
 	public function flush(): void {
-		if ($this->flush !== null) {
-			($this->flush)();
-		} elseif (function_exists('wpo_cache_flush')) {
-			wpo_cache_flush();
+		foreach ($this->functions as $function) {
+			if (function_exists($function)) {
+				$this->attempt($function, $function);
+			}
+		}
+		foreach (self::HOOKS as $hook) {
+			$this->attempt($hook, static fn () => do_action($hook));
+		}
+	}
+
+	/**
+	 * The settings are already saved: a broken cache plugin must not make that look like a failure.
+	 */
+	private function attempt(string $name, callable $flush): void {
+		try {
+			$flush();
+		} catch (Throwable $e) {
+			wp_trigger_error('', "wp toolbox: emptying the page cache with $name failed: {$e->getMessage()}", E_USER_WARNING);
 		}
 	}
 }
