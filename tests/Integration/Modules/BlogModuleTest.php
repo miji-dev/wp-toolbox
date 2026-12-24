@@ -448,10 +448,19 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	// --- random posts (WordPress 7.2+) --------------------------------------------------------------
 
 	/**
+	 * Core only knows the addresses of categories when they were registered while permalinks were on.
+	 */
+	private function usePermalinks(): void {
+		$this->set_permalink_structure('/%postname%/');
+		create_initial_taxonomies();
+		flush_rewrite_rules(false);
+	}
+
+	/**
 	 * @dataProvider randomAddresses
 	 */
 	public function test_random_addresses_are_not_found(string $path): void {
-		$this->set_permalink_structure('/%postname%/');
+		$this->usePermalinks();
 		$this->enable(['disable_random' => true]);
 
 		$this->go_to(home_url($path));
@@ -464,7 +473,7 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	 * @dataProvider randomAddresses
 	 */
 	public function test_random_addresses_lead_to_a_post_when_not_disabled(string $path): void {
-		$this->set_permalink_structure('/%postname%/');
+		$this->usePermalinks();
 		$this->enable([]);
 
 		$this->go_to(home_url($path));
@@ -486,7 +495,7 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_random_parameter_is_ignored_when_random_posts_are_disabled(): void {
-		$this->set_permalink_structure('/%postname%/');
+		$this->usePermalinks();
 		$this->enable(['disable_random' => true]);
 
 		$this->go_to(home_url('/?random=123'));
@@ -499,7 +508,7 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_page_called_random_stays(): void {
-		$this->set_permalink_structure('/%postname%/');
+		$this->usePermalinks();
 		$page = self::factory()->post->create(['post_type' => 'page', 'post_name' => 'random']);
 		$this->enable(['disable_random' => true]);
 
