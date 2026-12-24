@@ -84,7 +84,7 @@ final class HtaccessFile {
 	 * @param list<string> $rules
 	 */
 	public function sync(array $rules): void {
-		if (!$this->serverReadsHtaccess()) {
+		if (!$this->isSupported()) {
 			return;
 		}
 		if ($rules === []) {
@@ -97,15 +97,38 @@ final class HtaccessFile {
 		if ($content === null) {
 			return;
 		}
-		$current = preg_match(self::pattern(), $content, $m) ? $m[0] : null;
-		$block = self::block($rules);
-		if ($current !== null && self::normalize($current) === $block) {
+		if (self::contains($content, $rules)) {
 			return;
 		}
+		$current = self::currentBlock($content);
+		$block = self::block($rules);
 		$updated = $current !== null
 			? str_replace($current, (preg_match('/^\r?\n/', $current) ? "\n" : '') . $block . "\n", $content)
 			: ($content === '' ? '' : rtrim($content, "\r\n") . "\n\n") . $block . "\n";
 		$this->replace($file, $updated);
+	}
+
+	/**
+	 * Whether the file has the block with exactly these rules.
+	 *
+	 * @param list<string> $rules
+	 */
+	public function has(array $rules): bool {
+		$file = $this->file();
+		$content = is_file($file) ? self::read($file) : null;
+		return $content !== null && self::contains($content, $rules);
+	}
+
+	/**
+	 * @param list<string> $rules
+	 */
+	private static function contains(string $content, array $rules): bool {
+		$current = self::currentBlock($content);
+		return $current !== null && self::normalize($current) === self::block($rules);
+	}
+
+	private static function currentBlock(string $content): ?string {
+		return preg_match(self::pattern(), $content, $m) === 1 ? $m[0] : null;
 	}
 
 	/**
@@ -139,7 +162,7 @@ final class HtaccessFile {
 	 *
 	 * @param list<string> $rules
 	 */
-	private static function block(array $rules): string {
+	public static function block(array $rules): string {
 		return implode("\n", ['# BEGIN ' . self::MARKER, self::COMMENT, ...$rules, '# END ' . self::MARKER]);
 	}
 
@@ -191,7 +214,10 @@ final class HtaccessFile {
 		return get_home_path() . '.htaccess';
 	}
 
-	private function serverReadsHtaccess(): bool {
+	/**
+	 * Whether the server reads .htaccess at all.
+	 */
+	public function isSupported(): bool {
 		// set by WordPress for Apache and LiteSpeed
 		global $is_apache;
 		return $this->apache ?? (bool) $is_apache;

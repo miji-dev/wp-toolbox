@@ -29,6 +29,9 @@ final class SecurityModule implements Module {
 	/** @var Closure(): list<string> */
 	private Closure $htaccessRules;
 
+	private bool $needsHeaderRules = false;
+	private bool $needsVersionFileRules = false;
+
 	public function __construct(private readonly ?HtaccessFile $htaccessFile = null) {
 		$this->htaccessRules = static fn (): array => [];
 	}
@@ -88,7 +91,7 @@ final class SecurityModule implements Module {
 				true,
 				__('Block readme.html and license.txt', 'wptb'),
 				what: __('The files readme.html (in German installations also liesmich.html) and license.txt in the WordPress folder answer "not found". They help attackers find out which WordPress version the site runs and pick known weaknesses.', 'wptb'),
-				how: __('Writes a rewrite rule to .htaccess (in the block marked "wp-toolbox", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration.', 'wptb'),
+				how: __('Writes a rewrite rule to .htaccess (in the block marked "wp-toolbox", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration (Tools → Site Health shows it).', 'wptb'),
 				why: __('WordPress puts these files back with every update, so deleting them helps only until the next one.', 'wptb'),
 			),
 		];
@@ -137,6 +140,10 @@ final class SecurityModule implements Module {
 		add_action('admin_init', [$this, 'syncHtaccessFile']);
 		add_action('add_option_' . Settings::OPTION, [$this, 'syncHtaccessFile']);
 		add_action('update_option_' . Settings::OPTION, [$this, 'syncHtaccessFile']);
+
+		$this->needsHeaderRules = $on('security_headers');
+		$this->needsVersionFileRules = $on('block_version_files');
+		add_filter('site_status_tests', [$this, 'addSiteHealthTest']);
 	}
 
 	/**
@@ -144,6 +151,27 @@ final class SecurityModule implements Module {
 	 */
 	public function syncHtaccessFile(): void {
 		($this->htaccessFile ?? new HtaccessFile())->sync(($this->htaccessRules)());
+	}
+
+	/**
+	 * On the command line (e.g. a real cron job) the web server is unknown, so there is nothing to check.
+	 *
+	 * @param array<string, array<string, mixed>> $tests
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function addSiteHealthTest(array $tests): array {
+		$server = isset($_SERVER['SERVER_SOFTWARE']) && is_string($_SERVER['SERVER_SOFTWARE'])
+			? sanitize_text_field(wp_unslash($_SERVER['SERVER_SOFTWARE']))
+			: '';
+		if ($server === '' || (!$this->needsHeaderRules && !$this->needsVersionFileRules)) {
+			return $tests;
+		}
+		$check = new ServerRulesCheck($this->htaccessFile ?? new HtaccessFile(), $this->needsHeaderRules, $this->needsVersionFileRules, $server);
+		$tests['direct'][ServerRulesCheck::ID] = [
+			'label' => __('Server rules for the security settings', 'wptb'),
+			'test' => [$check, 'result'],
+		];
+		return $tests;
 	}
 
 	/**

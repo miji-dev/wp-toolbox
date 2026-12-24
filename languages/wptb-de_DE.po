@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wp toolbox 4.0.0-alpha.1\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
-"POT-Creation-Date: 2026-12-24T13:44:23+00:00\n"
+"POT-Creation-Date: 2026-12-24T15:32:35+00:00\n"
 "PO-Revision-Date: 2026-09-25 12:00+0200\n"
 "Last-Translator: Michael Stahl\n"
 "Language-Team: Michael Stahl\n"
@@ -83,139 +83,139 @@ msgstr "Erledigt, Hinweis ausblenden"
 msgid "Sorry, you are not allowed to do that."
 msgstr "Du darfst das leider nicht."
 
-#: src/Modules/Admin/AdminModule.php:27
+#: src/Modules/Admin/AdminModule.php:26
 msgid "Admin"
 msgstr "Adminbereich"
 
-#: src/Modules/Admin/AdminModule.php:31
+#: src/Modules/Admin/AdminModule.php:30
 msgid "A calmer admin: fewer menus, notices and emails that nobody acts on."
 msgstr "Ein ruhigerer Adminbereich: weniger Menüs, Hinweise und E-Mails, mit denen niemand etwas anfängt."
 
-#: src/Modules/Admin/AdminModule.php:39
+#: src/Modules/Admin/AdminModule.php:38
 msgid "WordPress logo menu (links to wordpress.org)"
 msgstr "WordPress-Logo-Menü (Links zu wordpress.org)"
 
-#: src/Modules/Admin/AdminModule.php:39
+#: src/Modules/Admin/AdminModule.php:38
 msgid "The WordPress logo on the far left, with links to wordpress.org, the documentation and the support forums."
 msgstr "Das WordPress-Logo ganz links, mit Links zu wordpress.org, zur Dokumentation und zu den Support-Foren."
 
-#: src/Modules/Admin/AdminModule.php:40
+#: src/Modules/Admin/AdminModule.php:39
 msgid "\"+ New\" menu"
 msgstr "Menü „+ Neu“"
 
-#: src/Modules/Admin/AdminModule.php:40
+#: src/Modules/Admin/AdminModule.php:39
 msgid "Shortcut to create a new post, page, media file or user."
 msgstr "Abkürzung, um einen neuen Beitrag, eine Seite, eine Mediendatei oder einen Benutzer anzulegen."
 
-#: src/Modules/Admin/AdminModule.php:41
+#: src/Modules/Admin/AdminModule.php:40
 msgid "\"Customize\" link"
 msgstr "Link „Customizer“"
 
-#: src/Modules/Admin/AdminModule.php:41
+#: src/Modules/Admin/AdminModule.php:40
 msgid "Shown on the website with classic themes; opens the Customizer, WordPress' live editor for theme options. Elementor sites and block themes don't need it."
 msgstr "Erscheint auf der Website bei klassischen Themes und öffnet den Customizer, den Live-Editor von WordPress für Theme-Optionen. Elementor-Websites und Block-Themes brauchen ihn nicht."
 
-#: src/Modules/Admin/AdminModule.php:42
+#: src/Modules/Admin/AdminModule.php:41
 msgid "Updates counter"
 msgstr "Aktualisierungs-Zähler"
 
-#: src/Modules/Admin/AdminModule.php:42
+#: src/Modules/Admin/AdminModule.php:41
 msgid "The circular arrow with the number of available updates. The updates themselves stay under Dashboard → Updates."
 msgstr "Der kreisförmige Pfeil mit der Anzahl verfügbarer Aktualisierungen. Die Aktualisierungen selbst bleiben unter Dashboard → Aktualisierungen."
 
-#: src/Modules/Admin/AdminModule.php:43
+#: src/Modules/Admin/AdminModule.php:42
 msgid "Search field (on the website)"
 msgstr "Suchfeld (auf der Website)"
 
-#: src/Modules/Admin/AdminModule.php:43
+#: src/Modules/Admin/AdminModule.php:42
 msgid "The magnifier on the right of the toolbar while viewing the website; it searches the website."
 msgstr "Die Lupe rechts in der Werkzeugleiste, während man die Website ansieht; sie durchsucht die Website."
 
-#: src/Modules/Admin/AdminModule.php:44
+#: src/Modules/Admin/AdminModule.php:43
 msgid "Command palette (in the admin)"
 msgstr "Befehlspalette (im Adminbereich)"
 
-#: src/Modules/Admin/AdminModule.php:44
+#: src/Modules/Admin/AdminModule.php:43
 msgid "The search field with ⌘K / Ctrl+K in the admin toolbar, which jumps to admin pages and actions. The keyboard shortcut keeps working."
 msgstr "Das Suchfeld mit ⌘K / Strg+K in der Werkzeugleiste des Adminbereichs, das zu Admin-Seiten und Aktionen springt. Das Tastenkürzel funktioniert weiterhin."
 
-#: src/Modules/Admin/AdminModule.php:47
+#: src/Modules/Admin/AdminModule.php:46
 msgid "Remove toolbar items"
 msgstr "Elemente der Werkzeugleiste entfernen"
 
-#: src/Modules/Admin/AdminModule.php:48
+#: src/Modules/Admin/AdminModule.php:47
 msgid "Removes the selected items from the black toolbar at the top, for everyone, in the admin and on the website."
 msgstr "Entfernt die ausgewählten Elemente aus der schwarzen Werkzeugleiste oben, für alle, im Adminbereich und auf der Website."
 
-#: src/Modules/Admin/AdminModule.php:49
+#: src/Modules/Admin/AdminModule.php:48
 msgid "Removes the items' nodes from the toolbar after WordPress and all plugins have added theirs."
 msgstr "Entfernt die Elemente aus der Werkzeugleiste, nachdem WordPress und alle Plugins ihre hinzugefügt haben."
 
-#: src/Modules/Admin/AdminModule.php:50
+#: src/Modules/Admin/AdminModule.php:49
 msgid "Items nobody uses make the toolbar harder to read. The WordPress logo menu only links to wordpress.org."
 msgstr "Elemente, die niemand nutzt, machen die Werkzeugleiste unübersichtlich. Das WordPress-Logo-Menü verlinkt nur auf wordpress.org."
 
-#: src/Modules/Admin/AdminModule.php:55
+#: src/Modules/Admin/AdminModule.php:54
 msgid "Hide update notices from non-administrators"
 msgstr "Aktualisierungshinweise vor Nicht-Administratoren verbergen"
 
-#: src/Modules/Admin/AdminModule.php:56
+#: src/Modules/Admin/AdminModule.php:55
 msgid "Users who can't install updates (e.g. editors) no longer see \"WordPress X is available! Please notify the site administrator.\" Administrators still see all update notices."
 msgstr "Benutzer, die keine Aktualisierungen installieren können (z. B. Redakteure), sehen „WordPress X ist verfügbar! Bitte benachrichtige den Website-Administrator.“ nicht mehr. Administratoren sehen weiterhin alle Aktualisierungshinweise."
 
-#: src/Modules/Admin/AdminModule.php:57
+#: src/Modules/Admin/AdminModule.php:56
 msgid "Removes WordPress' update and maintenance notices from the admin for users without the update_core capability."
 msgstr "Entfernt die Aktualisierungs- und Wartungshinweise von WordPress im Adminbereich für Benutzer ohne die Berechtigung update_core."
 
-#: src/Modules/Admin/AdminModule.php:58
+#: src/Modules/Admin/AdminModule.php:57
 msgid "Editors can't act on these notices, and they worry clients who think something is broken."
 msgstr "Redakteure können mit diesen Hinweisen nichts anfangen, und sie verunsichern Kunden, die denken, etwas sei kaputt."
 
-#: src/Modules/Admin/AdminModule.php:63
+#: src/Modules/Admin/AdminModule.php:62
 msgid "Don't ask to confirm the admin email address"
 msgstr "Nicht nach der Bestätigung der Administrator-E-Mail-Adresse fragen"
 
-#: src/Modules/Admin/AdminModule.php:64
+#: src/Modules/Admin/AdminModule.php:63
 msgid "WordPress regularly interrupts the login of administrators with \"Is this still your email address?\". This turns that screen off."
 msgstr "WordPress unterbricht die Anmeldung von Administratoren regelmäßig mit „Ist das noch deine E-Mail-Adresse?“. Das schaltet diese Abfrage ab."
 
-#: src/Modules/Admin/AdminModule.php:65
+#: src/Modules/Admin/AdminModule.php:64
 msgid "Sets WordPress' admin_email_check_interval to 0, which disables the check."
 msgstr "Setzt admin_email_check_interval von WordPress auf 0, was die Prüfung abschaltet."
 
-#: src/Modules/Admin/AdminModule.php:66
+#: src/Modules/Admin/AdminModule.php:65
 msgid "When a site is looked after by an agency, the question interrupts the wrong people and the answer is always the same."
 msgstr "Wenn eine Agentur die Website betreut, stört die Frage die Falschen, und die Antwort ist immer dieselbe."
 
-#: src/Modules/Admin/AdminModule.php:67
+#: src/Modules/Admin/AdminModule.php:66
 msgid "Keep the admin email address (Settings → General) correct yourself: WordPress sends security notices there."
 msgstr "Halte die Administrator-E-Mail-Adresse (Einstellungen → Allgemein) selbst aktuell: WordPress schickt Sicherheitshinweise dorthin."
 
-#: src/Modules/Admin/AdminModule.php:72
+#: src/Modules/Admin/AdminModule.php:71
 msgid "WordPress updates"
 msgstr "WordPress-Aktualisierungen"
 
-#: src/Modules/Admin/AdminModule.php:73
+#: src/Modules/Admin/AdminModule.php:72
 msgid "Plugin updates"
 msgstr "Plugin-Aktualisierungen"
 
-#: src/Modules/Admin/AdminModule.php:74
+#: src/Modules/Admin/AdminModule.php:73
 msgid "Theme updates"
 msgstr "Theme-Aktualisierungen"
 
-#: src/Modules/Admin/AdminModule.php:77
+#: src/Modules/Admin/AdminModule.php:76
 msgid "No emails about successful automatic updates"
 msgstr "Keine E-Mails über erfolgreiche automatische Aktualisierungen"
 
-#: src/Modules/Admin/AdminModule.php:78
+#: src/Modules/Admin/AdminModule.php:77
 msgid "For the selected types, WordPress no longer emails after every successful automatic update. Emails about failed updates are always sent."
 msgstr "Für die ausgewählten Arten schickt WordPress nicht mehr nach jeder erfolgreichen automatischen Aktualisierung eine E-Mail. E-Mails über fehlgeschlagene Aktualisierungen werden immer verschickt."
 
-#: src/Modules/Admin/AdminModule.php:79
+#: src/Modules/Admin/AdminModule.php:78
 msgid "Answers WordPress' \"send update email?\" filters with no when every update in the batch succeeded."
 msgstr "Beantwortet die Filter „Aktualisierungs-E-Mail senden?“ von WordPress mit Nein, wenn alle Aktualisierungen des Durchlaufs erfolgreich waren."
 
-#: src/Modules/Admin/AdminModule.php:80
+#: src/Modules/Admin/AdminModule.php:79
 msgid "With automatic updates on, success emails arrive all the time and teach people to ignore them, including the important ones about failures."
 msgstr "Mit automatischen Aktualisierungen kommen ständig Erfolgs-E-Mails, und man gewöhnt sich an, sie zu ignorieren, auch die wichtigen über Fehler."
 
@@ -1021,124 +1021,167 @@ msgstr "Größen, die nichts nutzt, füllen nur den Server und die Backups. Beso
 msgid "If the theme or a plugin asks for a size that doesn't exist, WordPress uses the next larger one. Only disable sizes you know are unused."
 msgstr "Fragt das Theme oder ein Plugin nach einer Größe, die es nicht gibt, nimmt WordPress die nächstgrößere. Deaktiviere nur Größen, von denen du weißt, dass sie ungenutzt sind."
 
-#: src/Modules/Security/SecurityModule.php:41
+#: src/Modules/Security/SecurityModule.php:44
+#: src/Modules/Security/ServerRulesCheck.php:38
 msgid "Security"
 msgstr "Sicherheit"
 
-#: src/Modules/Security/SecurityModule.php:45
+#: src/Modules/Security/SecurityModule.php:48
 msgid "Closes doors WordPress leaves open by default. Login protection (login errors, brute force) is best left to Wordfence, which does it by default."
 msgstr "Schließt Türen, die WordPress standardmäßig offen lässt. Anmeldeschutz (Anmeldefehler, Brute Force) überlässt man am besten Wordfence, das das standardmäßig tut."
 
-#: src/Modules/Security/SecurityModule.php:53
+#: src/Modules/Security/SecurityModule.php:56
 msgid "Disable XML-RPC"
 msgstr "XML-RPC deaktivieren"
 
-#: src/Modules/Security/SecurityModule.php:54
+#: src/Modules/Security/SecurityModule.php:57
 msgid "Switches off the old XML-RPC interface (xmlrpc.php) completely."
 msgstr "Schaltet die alte XML-RPC-Schnittstelle (xmlrpc.php) vollständig ab."
 
-#: src/Modules/Security/SecurityModule.php:55
+#: src/Modules/Security/SecurityModule.php:58
 msgid "Answers every request to xmlrpc.php with 403 \"forbidden\" right after WordPress has loaded, disables all XML-RPC methods, and removes the X-Pingback header that advertises the interface."
 msgstr "Beantwortet jede Anfrage an xmlrpc.php direkt nach dem Laden von WordPress mit 403 „verboten“, deaktiviert alle XML-RPC-Methoden und entfernt den X-Pingback-Header, der die Schnittstelle bewirbt."
 
-#: src/Modules/Security/SecurityModule.php:56
+#: src/Modules/Security/SecurityModule.php:59
 msgid "XML-RPC predates the REST API and is hardly used anymore, but it is a favourite target: attackers use it to try hundreds of passwords in a single request and to misuse sites for attacks on others."
 msgstr "XML-RPC ist älter als die REST-API und wird kaum noch genutzt, ist aber ein beliebtes Angriffsziel: Angreifer probieren darüber Hunderte Passwörter in einer einzigen Anfrage aus und missbrauchen Websites für Angriffe auf andere."
 
-#: src/Modules/Security/SecurityModule.php:57
+#: src/Modules/Security/SecurityModule.php:60
 msgid "Tools that still use XML-RPC stop working with this site, e.g. Jetpack and some older publishing apps."
 msgstr "Werkzeuge, die noch XML-RPC nutzen, funktionieren mit dieser Website nicht mehr, z. B. Jetpack und manche ältere Publishing-Apps."
 
-#: src/Modules/Security/SecurityModule.php:62
+#: src/Modules/Security/SecurityModule.php:65
 msgid "Disable the theme and plugin file editor"
 msgstr "Theme- und Plugin-Datei-Editor deaktivieren"
 
-#: src/Modules/Security/SecurityModule.php:63
+#: src/Modules/Security/SecurityModule.php:66
 msgid "Removes the code editors under Appearance → Theme File Editor and Tools → Plugin File Editor for everyone, including administrators. Installing and updating plugins and themes keeps working."
 msgstr "Entfernt die Code-Editoren unter Design → Theme-Datei-Editor und Werkzeuge → Plugin-Datei-Editor für alle, auch für Administratoren. Plugins und Themes installieren und aktualisieren funktioniert weiterhin."
 
-#: src/Modules/Security/SecurityModule.php:64
+#: src/Modules/Security/SecurityModule.php:67
 msgid "Denies the edit_themes, edit_plugins and edit_files capabilities to all users, which is what WordPress' DISALLOW_FILE_EDIT constant does, but switchable."
 msgstr "Verweigert allen Benutzern die Berechtigungen edit_themes, edit_plugins und edit_files. Das entspricht der WordPress-Konstante DISALLOW_FILE_EDIT, ist aber schaltbar."
 
-#: src/Modules/Security/SecurityModule.php:65
+#: src/Modules/Security/SecurityModule.php:68
 msgid "Anyone who gets into an admin account could use the editor to run their own code on the server. Editing live code is also an easy way to break a site."
 msgstr "Wer in ein Admin-Konto kommt, könnte über den Editor eigenen Code auf dem Server ausführen. Live-Code zu bearbeiten ist außerdem ein einfacher Weg, eine Website kaputtzumachen."
 
-#: src/Modules/Security/SecurityModule.php:66
+#: src/Modules/Security/SecurityModule.php:69
 msgid "Changes to a child theme (e.g. Hello Elementor's functions.php) have to be made via FTP or a deployment instead."
 msgstr "Änderungen an einem Child-Theme (z. B. der functions.php von Hello Elementor) müssen stattdessen per FTP oder Deployment erfolgen."
 
-#: src/Modules/Security/SecurityModule.php:71
+#: src/Modules/Security/SecurityModule.php:74
+#: src/Modules/Security/ServerRulesCheck.php:103
 msgid "Send security headers"
 msgstr "Sicherheits-Header senden"
 
-#: src/Modules/Security/SecurityModule.php:72
+#: src/Modules/Security/SecurityModule.php:75
 msgid "Tells browsers to be stricter with your site: other sites may not show your pages in a frame, file types are not guessed, and only your domain (not the full address) is passed on when visitors follow a link to another site. The header that reveals the PHP version is removed."
 msgstr "Weist Browser an, mit deiner Website strenger zu sein: Andere Websites dürfen deine Seiten nicht in einem Frame anzeigen, Dateitypen werden nicht erraten, und wenn Besucher einem Link auf eine andere Website folgen, wird nur deine Domain weitergegeben (nicht die vollständige Adresse). Der Header, der die PHP-Version verrät, wird entfernt."
 
-#: src/Modules/Security/SecurityModule.php:73
+#: src/Modules/Security/SecurityModule.php:76
 msgid "Sends X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin, and removes X-Powered-By. On Apache and LiteSpeed servers the same rules are also written to .htaccess (in a block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin), so they also reach pages served from a page cache like WP-Optimize, and static files."
 msgstr "Sendet X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff und Referrer-Policy: strict-origin-when-cross-origin und entfernt X-Powered-By. Auf Apache- und LiteSpeed-Servern werden dieselben Regeln zusätzlich in die .htaccess geschrieben (in einem mit „wp-toolbox“ markierten Block, der wieder entfernt wird, wenn du das abschaltest oder das Plugin deaktivierst), damit sie auch Seiten aus einem Seiten-Cache wie WP-Optimize und statische Dateien erreichen."
 
-#: src/Modules/Security/SecurityModule.php:74
+#: src/Modules/Security/SecurityModule.php:77
 msgid "These headers protect visitors against clickjacking (your page invisibly framed by another site) and content sniffing attacks, and give other sites less information about your visitors."
 msgstr "Diese Header schützen Besucher vor Clickjacking (deine Seite unsichtbar in eine fremde Website eingebettet) und Content-Sniffing-Angriffen und geben anderen Websites weniger Informationen über deine Besucher."
 
-#: src/Modules/Security/SecurityModule.php:75
+#: src/Modules/Security/SecurityModule.php:78
 msgid "Other websites can no longer show your pages in an iframe, except for WordPress' own preview cards of your posts (embeds); the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins."
 msgstr "Andere Websites können deine Seiten nicht mehr in einem iframe anzeigen, ausgenommen die WordPress-eigenen Vorschaukarten deiner Beiträge (Einbettungen); der Elementor-Editor ist nicht betroffen (er bettet Seiten derselben Website ein). Diese Werte ersetzen Werte für dieselben Header, die der Server oder andere Plugins setzen."
 
-#: src/Modules/Security/SecurityModule.php:80
+#: src/Modules/Security/SecurityModule.php:83
 msgid "Hide login names from visitors"
 msgstr "Anmeldenamen vor Besuchern verbergen"
 
-#: src/Modules/Security/SecurityModule.php:81
+#: src/Modules/Security/SecurityModule.php:84
 msgid "Visitors who are not logged in can no longer look up the site's users and their login names. Logged-in users, the block editor and the Elementor editor see the users as before."
 msgstr "Besucher, die nicht angemeldet sind, können die Benutzer der Website und ihre Anmeldenamen nicht mehr abrufen. Angemeldete Benutzer, der Block-Editor und der Elementor-Editor sehen die Benutzer wie bisher."
 
-#: src/Modules/Security/SecurityModule.php:82
+#: src/Modules/Security/SecurityModule.php:85
 msgid "Answers the REST API's user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 \"not logged in\" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), leaves the users out of the XML sitemap, and answers example.com/?author=1 with \"not found\" instead of redirecting to the author archive, whose address contains the login name. The author archives themselves are removed under Blog features → Remove archive pages."
 msgstr "Beantwortet die Benutzer-Routen der REST-API (/wp-json/wp/v2/users und /wp-json/wp/v2/users/<id>) für Besucher mit 401 „nicht angemeldet“, nennt in Einbettungen deiner Beiträge auf anderen Websites (oEmbed) die Website statt des Autors, lässt die Benutzer aus der XML-Sitemap weg und beantwortet example.com/?author=1 mit „nicht gefunden“, statt auf das Autorenarchiv weiterzuleiten, dessen Adresse den Anmeldenamen enthält. Die Autorenarchive selbst entfernst du unter Blog-Funktionen → Archivseiten entfernen."
 
-#: src/Modules/Security/SecurityModule.php:83
+#: src/Modules/Security/SecurityModule.php:86
 msgid "Out of the box, anyone can fetch the list of everyone who has published something, with their login names. That gives attackers half of every login, which they then try with common passwords."
 msgstr "Standardmäßig kann jeder die Liste aller abrufen, die etwas veröffentlicht haben, samt Anmeldenamen. Damit haben Angreifer die halbe Anmeldung und probieren dazu gängige Passwörter aus."
 
-#: src/Modules/Security/SecurityModule.php:84
+#: src/Modules/Security/SecurityModule.php:87
 msgid "Apps and services that read the user list without logging in (rare) no longer see it."
 msgstr "Apps und Dienste, die die Benutzerliste ohne Anmeldung lesen (selten), sehen sie nicht mehr."
 
-#: src/Modules/Security/SecurityModule.php:89
+#: src/Modules/Security/SecurityModule.php:92
+#: src/Modules/Security/ServerRulesCheck.php:109
 msgid "Block readme.html and license.txt"
 msgstr "readme.html und license.txt sperren"
 
-#: src/Modules/Security/SecurityModule.php:90
+#: src/Modules/Security/SecurityModule.php:93
 msgid "The files readme.html (in German installations also liesmich.html) and license.txt in the WordPress folder answer \"not found\". They help attackers find out which WordPress version the site runs and pick known weaknesses."
 msgstr "Die Dateien readme.html (in deutschen Installationen auch liesmich.html) und license.txt im WordPress-Ordner antworten mit „nicht gefunden“. Sie helfen Angreifern herauszufinden, welche WordPress-Version die Website nutzt, und bekannte Schwachstellen auszuwählen."
 
-#: src/Modules/Security/SecurityModule.php:91
-msgid "Writes a rewrite rule to .htaccess (in the block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration."
-msgstr "Schreibt eine Rewrite-Regel in die .htaccess (in den mit „wp-toolbox“ markierten Block, der wieder entfernt wird, wenn du das abschaltest oder das Plugin deaktivierst). Wirkt nur auf Apache- und LiteSpeed-Servern; bei nginx gehört die Regel in die Serverkonfiguration."
+#: src/Modules/Security/SecurityModule.php:94
+msgid "Writes a rewrite rule to .htaccess (in the block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration (Tools → Site Health shows it)."
+msgstr "Schreibt eine Rewrite-Regel in die .htaccess (in den mit „wp-toolbox“ markierten Block, der wieder entfernt wird, wenn du das abschaltest oder das Plugin deaktivierst). Wirkt nur auf Apache- und LiteSpeed-Servern; bei nginx gehört die Regel in die Serverkonfiguration (Werkzeuge → Website-Zustand zeigt sie)."
 
-#: src/Modules/Security/SecurityModule.php:92
+#: src/Modules/Security/SecurityModule.php:95
 msgid "WordPress puts these files back with every update, so deleting them helps only until the next one."
 msgstr "WordPress legt diese Dateien bei jedem Update wieder an; sie zu löschen hilft also nur bis zum nächsten."
 
-#: src/Modules/Security/SecurityModule.php:159
+#: src/Modules/Security/SecurityModule.php:171
+msgid "Server rules for the security settings"
+msgstr "Serverregeln für die Sicherheitseinstellungen"
+
+#: src/Modules/Security/SecurityModule.php:187
 msgid "You are not currently logged in."
 msgstr "Du bist derzeit nicht angemeldet."
 
-#: src/Modules/Security/SecurityModule.php:191
+#: src/Modules/Security/SecurityModule.php:219
 msgid "XML-RPC services are disabled on this site."
 msgstr "XML-RPC-Dienste sind auf dieser Website deaktiviert."
 
-#: src/Settings/Settings.php:160
+#: src/Modules/Security/ServerRulesCheck.php:35
+msgid "The web server applies your security settings"
+msgstr "Der Webserver setzt deine Sicherheitseinstellungen um"
+
+#: src/Modules/Security/ServerRulesCheck.php:36
+msgid "Some security settings need rules in the web server"
+msgstr "Einige Sicherheitseinstellungen brauchen Regeln im Webserver"
+
+#: src/Modules/Security/ServerRulesCheck.php:40
+msgid "The rules of the wp toolbox plugin are in the .htaccess file."
+msgstr "Die Regeln des Plugins wp toolbox stehen in der .htaccess-Datei."
+
+#: src/Modules/Security/ServerRulesCheck.php:104
+msgid "Pages from a page cache and static files are sent without these headers."
+msgstr "Seiten aus einem Seiten-Cache und statische Dateien werden ohne diese Header ausgeliefert."
+
+#: src/Modules/Security/ServerRulesCheck.php:110
+msgid "The files can still be opened."
+msgstr "Die Dateien lassen sich weiterhin aufrufen."
+
+#: src/Modules/Security/ServerRulesCheck.php:113
+msgid "These settings of the wp toolbox plugin are on, but don't work fully on this server:"
+msgstr "Diese Einstellungen des Plugins wp toolbox sind eingeschaltet, wirken auf diesem Server aber nicht vollständig:"
+
+#: src/Modules/Security/ServerRulesCheck.php:117
+msgid "The plugin could not write its rules to the .htaccess file. Make the file readable and writable for WordPress, or add these lines to it yourself:"
+msgstr "Das Plugin konnte seine Regeln nicht in die .htaccess-Datei schreiben. Mach die Datei für WordPress les- und schreibbar oder füge diese Zeilen selbst ein:"
+
+#: src/Modules/Security/ServerRulesCheck.php:122
+msgid "nginx doesn't read .htaccess files. Ask your host to add these rules to the server configuration. This check can't see that configuration, so it stays here afterwards; you can then ignore it."
+msgstr "nginx liest keine .htaccess-Dateien. Bitte deinen Hoster, diese Regeln in die Serverkonfiguration aufzunehmen. Diese Prüfung kann die Konfiguration nicht sehen und bleibt deshalb auch danach hier stehen; du kannst sie dann ignorieren."
+
+#: src/Modules/Security/ServerRulesCheck.php:129
+msgid "This server doesn't read .htaccess files. Ask your host to set the headers and block the files in the server configuration."
+msgstr "Dieser Server liest keine .htaccess-Dateien. Bitte deinen Hoster, die Header in der Serverkonfiguration zu setzen und die Dateien dort zu sperren."
+
+#: src/Settings/Settings.php:170
 msgid "The settings could not be saved."
 msgstr "Die Einstellungen konnten nicht gespeichert werden."
 
 #. translators: %s: setting name, e.g. "login.background_color"
-#: src/Settings/Settings.php:201
+#: src/Settings/Settings.php:211
 #, php-format
 msgid "%s has an invalid format."
 msgstr "%s hat ein ungültiges Format."

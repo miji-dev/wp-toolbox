@@ -199,3 +199,14 @@ test( 'only administrators can open the page', async ( { page, playwright, baseU
 	await openSectionWithoutReload( page, 'Comments' );
 	await expect( setting( page, 'comments.disable' ).getByRole( 'checkbox' ) ).not.toBeChecked();
 } );
+
+test( 'Site Health names settings the web server does not apply', async ( { page } ) => {
+	// the test site runs on PHP's built-in server, which reads no .htaccess
+	await page.goto( '/wp-admin/site-health.php' );
+	await page.getByRole( 'button', { name: /Some security settings need rules in the web server/ } ).click();
+
+	const panel = page.locator( '#health-check-accordion-block-wptb_server_rules' );
+	await expect( panel.getByText( 'Send security headers' ) ).toBeVisible();
+	await expect( panel.getByText( 'Block readme.html and license.txt' ) ).toBeVisible();
+	await expect( panel ).toContainText( 'doesn\'t read .htaccess files' );
+} );
