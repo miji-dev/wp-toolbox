@@ -1,0 +1,7 @@
+{
+	"$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+	"testRunner": "vitest",
+	"mutate": ["assets/src/settings/utils.js"],
+	"tempDirName": "build/stryker-tmp",
+	"reporters": ["clear-text", "progress"]
+}

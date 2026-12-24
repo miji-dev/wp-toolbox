@@ -12,6 +12,8 @@
 /phpunit.xml.dist
 /phpstan.neon.dist
 /phpcs.xml.dist
+/infection.json5
+/stryker.config.json
 /CLAUDE.md
 /README.md
 .DS_Store

@@ -8,10 +8,13 @@
 		"start": "wp-scripts start settings=./assets/src/settings/index.js --output-path=assets/build",
 		"lint:js": "wp-scripts lint-js assets/src",
 		"test:js": "wp-scripts test-unit-js assets/src",
+		"test:mutation": "stryker run",
 		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
+		"@stryker-mutator/core": "^10.2.0",
+		"@stryker-mutator/vitest-runner": "^10.2.0",
 		"@vitest/coverage-v8": "^5.1.2",
 		"@wordpress/api-fetch": "^8.4.1",
 		"@wordpress/components": "^45.2.1",

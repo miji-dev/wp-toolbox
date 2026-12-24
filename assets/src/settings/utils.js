@@ -18,7 +18,7 @@ const isObject = ( value ) =>
  * @return {boolean} match
  */
 export function matchesSearch( module, field, query ) {
-	const terms = query.toLowerCase().split( /\s+/ ).filter( Boolean );
+	const terms = query.toLowerCase().split( /\s/ );
 	const text = [
 		module.title,
 		field.label,
@@ -31,7 +31,6 @@ export function matchesSearch( module, field, query ) {
 			o.description,
 		] ),
 	]
-		.filter( Boolean )
 		.join( ' ' )
 		.toLowerCase();
 	return terms.every( ( term ) => text.includes( term ) );
@@ -47,9 +46,8 @@ export function matchesSearch( module, field, query ) {
 export function sameValue( a, b ) {
 	if ( Array.isArray( a ) && Array.isArray( b ) ) {
 		return (
-			a.length === b.length &&
 			JSON.stringify( [ ...a ].sort() ) ===
-				JSON.stringify( [ ...b ].sort() )
+			JSON.stringify( [ ...b ].sort() )
 		);
 	}
 	return a === b;
@@ -246,12 +244,11 @@ export function normalizeHex( color ) {
 	if ( typeof color !== 'string' ) {
 		return '';
 	}
-	let hex = color.trim().toLowerCase();
+	const hex = color.trim().toLowerCase();
 	if ( /^#[0-9a-f]{3}$/.test( hex ) ) {
-		hex = '#' + [ ...hex.slice( 1 ) ].map( ( c ) => c + c ).join( '' );
+		return '#' + [ ...hex.slice( 1 ) ].map( ( c ) => c + c ).join( '' );
 	}
-	hex = hex.slice( 0, 7 );
-	return /^#[0-9a-f]{6}$/.test( hex ) ? hex : '';
+	return /^#[0-9a-f]{6}/.test( hex ) ? hex.slice( 0, 7 ) : '';
 }
 
 /**

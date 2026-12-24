@@ -19,7 +19,16 @@ if (!is_dir($sqlite)) {
 foreach (['/database', '/plugins', '/uploads'] as $dir) {
 	@mkdir($content . $dir, 0777, true);
 }
-@unlink($content . '/database/tests.sqlite');
+$database = $content . '/database/tests.sqlite';
+@unlink($database);
+
+// Installing WordPress takes longer than most tests. The numbered processes of mutation testing start from a copy of
+// the database the normal run (always the first one) has just installed; the plugin has not touched it yet.
+$installed = sys_get_temp_dir() . '/wptb-tests-' . substr(md5($root), 0, 8) . '/database/installed.sqlite';
+$numbered = getenv('TEST_TOKEN') !== false;
+if ($numbered && is_file($installed) && copy($installed, $database)) {
+	putenv('WP_TESTS_SKIP_INSTALL=1');
+}
 file_put_contents($content . '/db.php', str_replace(
 	['{SQLITE_IMPLEMENTATION_FOLDER_PATH}', '{SQLITE_PLUGIN}'],
 	[$sqlite, 'sqlite-database-integration/load.php'],
@@ -40,7 +49,10 @@ require_once $tests_dir . '/includes/functions.php';
 // own behaviour instead: everything that is on by default is locked off here (CatalogueTest keeps this complete).
 define('WPTB_SETTINGS', require __DIR__ . '/defaults-off.php');
 
-tests_add_filter('muplugins_loaded', static function (): void {
+tests_add_filter('muplugins_loaded', static function () use ($numbered, $database, $installed): void {
+	if (!$numbered) {
+		copy($database, $installed);
+	}
 	// load through the symlink like a real install, so plugin_basename() is "wp-toolbox/wp-toolbox.php"
 	$file = WP_PLUGIN_DIR . '/wp-toolbox/wp-toolbox.php';
 	wp_register_plugin_realpath($file);

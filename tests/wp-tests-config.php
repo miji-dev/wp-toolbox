@@ -24,6 +24,8 @@ $table_prefix = 'wptests_';
 define('WP_TESTS_DOMAIN', 'example.org');
 define('WP_TESTS_EMAIL', 'admin@example.org');
 define('WP_TESTS_TITLE', 'wp-toolbox tests');
-define('WP_PHP_BINARY', PHP_BINARY);
+// The installer of the test library runs in its own process and logs a notice of WordPress itself to STDERR.
+// Infection takes any output there for a failure, so that process logs to a file.
+define('WP_PHP_BINARY', PHP_BINARY . ' -d error_log=' . escapeshellarg(WP_CONTENT_DIR . '/install.log'));
 define('WPLANG', '');
 define('WP_DEBUG', true);

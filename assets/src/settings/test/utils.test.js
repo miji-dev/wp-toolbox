@@ -88,6 +88,19 @@ describe( 'matchesSearch', () => {
 		expect( matchesSearch( media, field, 'undefined' ) ).toBe( false );
 	} );
 
+	it( 'does not find words that only arise where two texts meet', () => {
+		// label "Image quality" is followed by "JPEG quality."
+		expect( matchesSearch( media, media.fields[ 0 ], 'qualityjpeg' ) ).toBe(
+			false
+		);
+		expect( matchesSearch( comments, comments.fields[ 0 ], 'null' ) ).toBe(
+			false
+		);
+		expect(
+			matchesSearch( comments, comments.fields[ 0 ], 'undefined' )
+		).toBe( false );
+	} );
+
 	it( 'treats an empty query as a match', () => {
 		expect( matchesSearch( comments, comments.fields[ 0 ], '   ' ) ).toBe(
 			true
@@ -101,6 +114,13 @@ describe( 'sameValue', () => {
 		expect( sameValue( [ 'a' ], [ 'a', 'b' ] ) ).toBe( false );
 		expect( sameValue( 82, 82 ) ).toBe( true );
 		expect( sameValue( 82, '82' ) ).toBe( false );
+	} );
+
+	it( 'tells lists of the same length and lists from other values apart', () => {
+		expect( sameValue( [ 'a', 'b' ], [ 'a', 'c' ] ) ).toBe( false );
+		expect( sameValue( [ 'a' ], 'a' ) ).toBe( false );
+		expect( sameValue( 'a', [ 'a' ] ) ).toBe( false );
+		expect( sameValue( [], '' ) ).toBe( false );
 	} );
 } );
 
@@ -134,6 +154,12 @@ describe( 'changedValues', () => {
 			media: { quality: 70 },
 		} );
 		expect( changedValues( saved, saved ) ).toEqual( {} );
+	} );
+
+	it( 'contains everything of a module without saved values', () => {
+		const draft = { comments: { disable: true } };
+		expect( changedModules( draft, {} ) ).toEqual( [ 'comments' ] );
+		expect( changedValues( draft, {} ) ).toEqual( draft );
 	} );
 } );
 
@@ -191,6 +217,9 @@ describe( 'fields that depend on another one', () => {
 	it( 'leaves fields without a pattern to the server', () => {
 		expect( isValid( choice, 5, {} ) ).toBe( true );
 		expect( isValid( to, 5, { mail: 'redirect' } ) ).toBe( false );
+		const digits = { key: 'digits', pattern: '^[0-9]+$' };
+		expect( isValid( digits, '5', {} ) ).toBe( true );
+		expect( isValid( digits, 5, {} ) ).toBe( false );
 	} );
 } );
 
@@ -235,6 +264,19 @@ describe( 'mergeValues', () => {
 	} );
 } );
 
+describe( 'mergeValues with broken input', () => {
+	it( 'skips a module whose values are null', () => {
+		const result = mergeValues(
+			{ comments: { disable: false } },
+			{ comments: null },
+			modules,
+			{}
+		);
+		expect( result.values ).toEqual( { comments: { disable: false } } );
+		expect( result.ignored ).toEqual( [ 'comments' ] );
+	} );
+} );
+
 describe( 'importing images', () => {
 	const login = [
 		{ id: 'login', fields: [ { key: 'image', type: 'attachment' } ] },
@@ -258,6 +300,22 @@ describe( 'importing images', () => {
 		expect( result.ignored ).toEqual( [ 'login.image' ] );
 		expect( merge( 0, false ).values.login.image ).toBe( 0 );
 	} );
+
+	it( 'treats values as from the same site unless told otherwise', () => {
+		expect( merge( 7, undefined ).values.login.image ).toBe( 7 );
+	} );
+
+	it( 'takes everything but images from another site, and survives unknown keys', () => {
+		const result = mergeValues(
+			{ media: { quality: 82 } },
+			{ media: { quality: 50, nope: 1 } },
+			modules,
+			{},
+			false
+		);
+		expect( result.values.media ).toEqual( { quality: 50 } );
+		expect( result.ignored ).toEqual( [ 'media.nope' ] );
+	} );
 } );
 
 describe( 'parseImport', () => {
@@ -275,8 +333,12 @@ describe( 'parseImport', () => {
 
 	it( 'rejects anything else', () => {
 		expect( () => parseImport( 'nope' ) ).toThrow();
-		expect( () => parseImport( '[1,2]' ) ).toThrow();
-		expect( () => parseImport( 'null' ) ).toThrow();
+		expect( () => parseImport( '[1,2]' ) ).toThrow(
+			'not a settings object'
+		);
+		expect( () => parseImport( 'null' ) ).toThrow(
+			'not a settings object'
+		);
 		expect( () =>
 			parseImport( '{"plugin":"wp-toolbox","settings":[]}' )
 		).toThrow();
@@ -312,6 +374,11 @@ describe( 'normalizeHex', () => {
 		expect( normalizeHex( '#1a2b3cff' ) ).toBe( '#1a2b3c' );
 		expect( normalizeHex( 'red' ) ).toBe( '' );
 		expect( normalizeHex( undefined ) ).toBe( '' );
+		expect( normalizeHex( ' #abc ' ) ).toBe( '#aabbcc' );
+		expect( normalizeHex( 'x#abc' ) ).toBe( '' );
+		expect( normalizeHex( 'x#1a2b3c' ) ).toBe( '' );
+		expect( normalizeHex( '#abcd' ) ).toBe( '' );
+		expect( normalizeHex( '#1a2b3' ) ).toBe( '' );
 	} );
 } );
 
@@ -329,10 +396,28 @@ describe( 'withoutStaleOptions', () => {
 	} );
 } );
 
+describe( 'withoutStaleOptions with unusual values', () => {
+	it( 'leaves lists of other fields and modules without values alone', () => {
+		const text = [
+			{ id: 'x', fields: [ { key: 'list', type: 'text' } ] },
+			media,
+		];
+		expect( withoutStaleOptions( { x: { list: [ 'a' ] } }, text ) ).toEqual(
+			{ x: { list: [ 'a' ] } }
+		);
+		expect( withoutStaleOptions( { media: {} }, modules ) ).toEqual( {
+			media: {},
+		} );
+	} );
+} );
+
 describe( 'defaultsOf', () => {
 	it( 'returns the defaults of a module, keeping locked values', () => {
 		expect(
 			defaultsOf( media, { quality: 50, roles: [ 'a' ] }, [ 'quality' ] )
 		).toEqual( { quality: 50, roles: [] } );
+		expect( defaultsOf( media, { quality: 50, roles: [ 'a' ] } ) ).toEqual(
+			{ quality: 82, roles: [] }
+		);
 	} );
 } );
