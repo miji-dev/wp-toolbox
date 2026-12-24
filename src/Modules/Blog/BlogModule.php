@@ -157,7 +157,8 @@ final class BlogModule implements Module {
 	public function hideContentTypes(): void {
 		$type = get_post_type_object('post');
 		if ($this->posts && $type instanceof WP_Post_Type) {
-			foreach (['public', 'publicly_queryable', 'show_ui', 'show_in_menu', 'show_in_nav_menus', 'show_in_admin_bar', 'show_in_rest', 'has_archive'] as $flag) {
+			// randomable: /random/ would redirect to a post; show_in_abilities: AI tools (both WordPress 7.2+)
+			foreach (['public', 'publicly_queryable', 'show_ui', 'show_in_menu', 'show_in_nav_menus', 'show_in_admin_bar', 'show_in_rest', 'has_archive', 'randomable', 'show_in_abilities'] as $flag) {
 				$type->$flag = false;
 			}
 			$type->exclude_from_search = true;

@@ -13,7 +13,7 @@ use WP_UnitTestCase;
  */
 final class BootTest extends WP_UnitTestCase {
 	public function test_runs_on_the_expected_wordpress(): void {
-		$this->assertSame('7.1', substr(get_bloginfo('version'), 0, 3));
+		$this->assertSame('7.2', substr(get_bloginfo('version'), 0, 3));
 		$this->assertSame('wp-toolbox/wp-toolbox.php', plugin_basename(WP_PLUGIN_DIR . '/wp-toolbox/wp-toolbox.php'));
 	}
 

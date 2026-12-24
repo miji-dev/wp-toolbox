@@ -91,7 +91,7 @@ final class BlogModuleTest extends WP_UnitTestCase {
 		$this->enable(['disable_posts' => true]);
 
 		$type = get_post_type_object('post');
-		foreach (['public', 'publicly_queryable', 'show_ui', 'show_in_menu', 'show_in_nav_menus', 'show_in_admin_bar', 'show_in_rest'] as $flag) {
+		foreach (['public', 'publicly_queryable', 'show_ui', 'show_in_menu', 'show_in_nav_menus', 'show_in_admin_bar', 'show_in_rest', 'randomable', 'show_in_abilities'] as $flag) {
 			$this->assertFalse((bool) $type->$flag, $flag);
 		}
 		$this->assertTrue($type->exclude_from_search);

@@ -16,10 +16,10 @@
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.2",
         "phpunit/phpunit": "^9.6",
-        "roots/wordpress-no-content": "7.1.*",
+        "roots/wordpress-no-content": "7.2.*",
         "szepeviktor/phpstan-wordpress": "^2.0",
         "wp-coding-standards/wpcs": "^3.4",
-        "wp-phpunit/wp-phpunit": "7.1.*",
+        "wp-phpunit/wp-phpunit": "7.2.*",
         "wpackagist-plugin/sqlite-database-integration": "*",
         "yoast/phpunit-polyfills": "^4.0"
     },
