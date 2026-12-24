@@ -85,6 +85,16 @@ final class Settings {
 		$stored = $this->stored();
 		return array_key_exists($key, $stored[$module] ?? []) ? $stored[$module][$key] : $field->default;
 	}
+	/**
+	 * The selected options of a list setting.
+	 *
+	 * @return list<string>
+	 */
+	public function strings(string $module, string $key): array {
+		$value = $this->get($module, $key);
+		return is_array($value) ? array_values(array_filter($value, 'is_string')) : [];
+	}
+
 
 	/**
 	 * Effective value of every setting.

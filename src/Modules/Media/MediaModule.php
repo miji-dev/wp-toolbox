@@ -66,8 +66,7 @@ final class MediaModule implements Module {
 			add_filter('sanitize_file_name', [$this, 'cleanFilename'], 20, 2);
 		}
 
-		$sizes = $settings->get('media', 'disable_image_sizes');
-		$sizes = is_array($sizes) ? array_values(array_filter($sizes, 'is_string')) : [];
+		$sizes = $settings->strings('media', 'disable_image_sizes');
 		if ($sizes) {
 			add_filter('intermediate_image_sizes_advanced', static fn (array $all): array => array_diff_key($all, array_flip($sizes)), PHP_INT_MAX);
 		}

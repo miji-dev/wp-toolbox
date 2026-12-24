@@ -375,7 +375,7 @@ final class BlogModuleTest extends WP_UnitTestCase {
 
 
 	private function editorScript(): string {
-		$this->module->hideBlocksInEditor();
+		do_action('enqueue_block_editor_assets');
 		return implode("\n", (array) wp_scripts()->get_data(BlogModule::EDITOR_SCRIPT, 'after'));
 	}
 

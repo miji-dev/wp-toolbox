@@ -94,8 +94,7 @@ final class EditorModule implements Module {
 			});
 		}
 
-		$types = $settings->get('editor', 'classic_editor_for');
-		$this->classicTypes = is_array($types) ? array_values(array_filter($types, 'is_string')) : [];
+		$this->classicTypes = $settings->strings('editor', 'classic_editor_for');
 		if ($this->classicTypes) {
 			add_filter('use_block_editor_for_post_type', [$this, 'useBlockEditor'], 10, 2);
 		}

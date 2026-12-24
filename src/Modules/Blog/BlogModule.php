@@ -112,8 +112,8 @@ final class BlogModule implements Module {
 
 	public function register(Settings $settings): void {
 		$this->posts = $settings->get('blog', 'disable_posts') === true;
-		$this->taxonomies = self::strings($settings->get('blog', 'remove_taxonomies'));
-		$this->archives = array_values(array_unique([...self::strings($settings->get('blog', 'remove_archives')), ...$this->taxonomies]));
+		$this->taxonomies = $settings->strings('blog', 'remove_taxonomies');
+		$this->archives = array_values(array_unique([...$settings->strings('blog', 'remove_archives'), ...$this->taxonomies]));
 		$this->archiveResponse = $settings->get('blog', 'archive_response') === 'home' ? 'home' : '404';
 		$this->feeds = $settings->get('blog', 'disable_feeds') === true;
 
@@ -236,10 +236,6 @@ final class BlogModule implements Module {
 		}
 	}
 
-	public function hideBlocksInEditor(): void {
-		$this->blocks()->enqueueEditorScript();
-	}
-
 	/**
 	 * @param mixed $provider
 	 * @return mixed
@@ -299,12 +295,5 @@ final class BlogModule implements Module {
 			$names[] = 'core/tag-cloud';
 		}
 		return new HiddenBlocks(self::EDITOR_SCRIPT, static fn (string $name): bool => in_array($name, $names, true));
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	private static function strings(mixed $value): array {
-		return is_array($value) ? array_values(array_filter($value, 'is_string')) : [];
 	}
 }

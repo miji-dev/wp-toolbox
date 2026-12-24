@@ -243,10 +243,6 @@ final class CommentsModule implements Module {
 		unregister_widget('WP_Widget_Recent_Comments');
 	}
 
-	public function hideBlocksInEditor(): void {
-		$this->blocks()->enqueueEditorScript();
-	}
-
 	private function blocks(): HiddenBlocks {
 		return new HiddenBlocks(self::EDITOR_SCRIPT, self::isCommentBlock(...));
 	}

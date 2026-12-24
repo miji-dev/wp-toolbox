@@ -87,8 +87,8 @@ final class AdminModule implements Module {
 	}
 
 	public function register(Settings $settings): void {
-		$this->adminBarItems = self::strings($settings->get('admin', 'admin_bar_items'));
-		$this->noUpdateEmails = self::strings($settings->get('admin', 'disable_update_emails'));
+		$this->adminBarItems = $settings->strings('admin', 'admin_bar_items');
+		$this->noUpdateEmails = $settings->strings('admin', 'disable_update_emails');
 
 		if ($this->adminBarItems) {
 			add_action('admin_bar_menu', [$this, 'removeAdminBarItems'], PHP_INT_MAX);
@@ -143,12 +143,5 @@ final class AdminModule implements Module {
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	private static function strings(mixed $value): array {
-		return is_array($value) ? array_values(array_filter($value, 'is_string')) : [];
 	}
 }

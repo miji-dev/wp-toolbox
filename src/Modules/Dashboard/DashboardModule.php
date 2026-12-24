@@ -75,8 +75,7 @@ final class DashboardModule implements Module {
 	}
 
 	public function register(Settings $settings): void {
-		$value = $settings->get('dashboard', 'hide_widgets');
-		$this->hidden = is_array($value) ? array_values(array_filter($value, 'is_string')) : [];
+		$this->hidden = $settings->strings('dashboard', 'hide_widgets');
 		if (!$this->hidden) {
 			return;
 		}

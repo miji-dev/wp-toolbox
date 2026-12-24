@@ -66,6 +66,16 @@ final class SettingsTest extends WP_UnitTestCase {
 		$this->assertSame(0, $s->get('media', 'logo'));
 	}
 
+	public function test_a_list_is_always_a_list_of_strings(): void {
+		update_option(Settings::OPTION, ['media' => ['roles' => ['editor']]]);
+		$this->assertSame(['editor'], $this->settings()->strings('media', 'roles'));
+		$this->assertSame(['author'], $this->settings(['media' => ['roles' => ['author']]])->strings('media', 'roles'), 'wp-config.php wins');
+
+		delete_option(Settings::OPTION);
+		$this->assertSame([], $this->settings()->strings('media', 'roles'));
+		$this->assertSame([], $this->settings()->strings('media', 'message'), 'not a list');
+	}
+
 	public function test_unknown_setting_throws(): void {
 		$this->expectException(\InvalidArgumentException::class);
 		$this->settings()->get('comments', 'nope');

@@ -265,7 +265,7 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 	public function test_comment_blocks_are_removed_from_the_inserter(): void {
 		$this->enable();
 
-		$this->module->hideBlocksInEditor();
+		do_action('enqueue_block_editor_assets');
 
 		$script = implode("\n", (array) wp_scripts()->get_data(CommentsModule::EDITOR_SCRIPT, 'after'));
 		foreach (['core/comments', 'core/latest-comments', 'core/post-comments-form', 'core/comment-template'] as $block) {
