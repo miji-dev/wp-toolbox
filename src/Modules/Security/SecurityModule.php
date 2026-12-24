@@ -8,6 +8,8 @@ use Closure;
 use Miji\Toolbox\Module;
 use Miji\Toolbox\Settings\Field;
 use Miji\Toolbox\Settings\Settings;
+use Miji\Toolbox\Support\NotFound;
+use WP;
 use WP_Error;
 use WP_REST_Request;
 use WP_Sitemaps_Provider;
@@ -70,14 +72,14 @@ final class SecurityModule implements Module {
 				what: __('Tells browsers to be stricter with your site: other sites may not show your pages in a frame, file types are not guessed, and only your domain (not the full address) is passed on when visitors follow a link to another site. The header that reveals the PHP version is removed.', 'wptb'),
 				how: __('Sends X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin, and removes X-Powered-By. On Apache and LiteSpeed servers the same rules are also written to .htaccess (in a block marked "wp-toolbox", removed again when you switch this off or deactivate the plugin), so they also reach pages served from a page cache like WP-Optimize, and static files.', 'wptb'),
 				why: __('These headers protect visitors against clickjacking (your page invisibly framed by another site) and content sniffing attacks, and give other sites less information about your visitors.', 'wptb'),
-				sideEffects: __('Other websites can no longer show your pages in an iframe; the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins.', 'wptb'),
+				sideEffects: __('Other websites can no longer show your pages in an iframe, except for WordPress\' own preview cards of your posts (embeds); the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins.', 'wptb'),
 			),
 			Field::bool(
 				'block_user_enumeration',
 				true,
 				__('Hide login names from visitors', 'wptb'),
 				what: __('Visitors who are not logged in can no longer look up the site\'s users and their login names. Logged-in users, the block editor and the Elementor editor see the users as before.', 'wptb'),
-				how: __('Answers the REST API\'s user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 "not logged in" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), and leaves the users out of the XML sitemap. Author archives (example.com/?author=1) are removed under Blog features → Remove archive pages.', 'wptb'),
+				how: __('Answers the REST API\'s user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 "not logged in" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), leaves the users out of the XML sitemap, and answers example.com/?author=1 with "not found" instead of redirecting to the author archive, whose address contains the login name. The author archives themselves are removed under Blog features → Remove archive pages.', 'wptb'),
 				why: __('Out of the box, anyone can fetch the list of everyone who has published something, with their login names. That gives attackers half of every login, which they then try with common passwords.', 'wptb'),
 				sideEffects: __('Apps and services that read the user list without logging in (rare) no longer see it.', 'wptb'),
 			),
@@ -85,7 +87,7 @@ final class SecurityModule implements Module {
 				'block_version_files',
 				true,
 				__('Block readme.html and license.txt', 'wptb'),
-				what: __('The files readme.html and license.txt in the WordPress folder answer "not found". They reveal which WordPress version the site runs, which helps attackers pick known weaknesses.', 'wptb'),
+				what: __('The files readme.html (in German installations also liesmich.html) and license.txt in the WordPress folder answer "not found". They help attackers find out which WordPress version the site runs and pick known weaknesses.', 'wptb'),
 				how: __('Writes a rewrite rule to .htaccess (in the block marked "wp-toolbox", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration.', 'wptb'),
 				why: __('WordPress puts these files back with every update, so deleting them helps only until the next one.', 'wptb'),
 			),
@@ -122,6 +124,8 @@ final class SecurityModule implements Module {
 			add_filter('rest_pre_dispatch', [$this, 'denyUsersRouteToVisitors'], 10, 3);
 			add_filter('oembed_response_data', [$this, 'nameSiteInsteadOfAuthor']);
 			add_filter('wp_sitemaps_add_provider', [$this, 'dropUsersSitemap'], 10, 2);
+			// before redirect_canonical (10), which redirects ?author=1 to /author/<login name>/
+			add_action('template_redirect', [$this, 'blockAuthorLookup'], 0);
 		}
 
 		// .htaccess is only written from the admin (where file access is expected): on every admin page, so it also
@@ -171,6 +175,17 @@ final class SecurityModule implements Module {
 		return $name === 'users' ? false : $provider;
 	}
 
+	/**
+	 * Counting up ?author=1, 2, 3 … would reveal every author's login name. Unknown numbers get the same answer.
+	 * With plain permalinks ?author=N is the regular address of the author archive, so it stays.
+	 */
+	public function blockAuthorLookup(): void {
+		global $wp;
+		if ($wp instanceof WP && !empty($wp->query_vars['author']) && !is_user_logged_in() && get_option('permalink_structure') !== '') {
+			NotFound::send();
+		}
+	}
+
 	public function blockXmlrpcRequest(): void {
 		if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
 			wp_die(esc_html__('XML-RPC services are disabled on this site.', 'wptb'), '', ['response' => 403]);
@@ -199,7 +214,12 @@ final class SecurityModule implements Module {
 	 * @return array<string, string>
 	 */
 	public function addSecurityHeaders(array $headers): array {
-		return array_merge($headers, HtaccessFile::HEADERS);
+		$headers = array_merge($headers, HtaccessFile::HEADERS);
+		if (is_embed()) {
+			// the preview card of a post, made to be shown in a frame on other sites
+			unset($headers['X-Frame-Options']);
+		}
+		return $headers;
 	}
 
 	public function removePoweredByHeader(): void {

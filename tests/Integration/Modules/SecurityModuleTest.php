@@ -224,7 +224,7 @@ final class SecurityModuleTest extends WP_UnitTestCase {
 		$this->module->syncHtaccessFile();
 
 		$content = (string) file_get_contents($this->htaccess);
-		$this->assertStringContainsString('RewriteRule ^(readme\\.html|license\\.txt)$ - [NC,R=404,L]', $content);
+		$this->assertStringContainsString('RewriteRule ^(readme\\.html|liesmich\\.html|license\\.txt)$ - [NC,R=404,L]', $content);
 		$this->assertStringNotContainsString('Header', $content, 'the security headers stay off');
 	}
 
@@ -245,5 +245,96 @@ final class SecurityModuleTest extends WP_UnitTestCase {
 		$this->module->syncHtaccessFile();
 
 		$this->assertStringNotContainsString('wp-toolbox', (string) file_get_contents($this->htaccess));
+	}
+
+	// --- ?author=N -------------------------------------------------------------------------------------
+
+	private function requestAuthorById(string $query, bool $blocked = true): void {
+		$this->set_permalink_structure('/%postname%/');
+		$this->enable(['block_user_enumeration' => $blocked]);
+		$this->go_to(home_url('/' . $query));
+		$this->module->blockAuthorLookup();
+	}
+
+	public function test_off_looking_up_an_author_by_number_works_like_in_core(): void {
+		$author = $this->publishedAuthor();
+
+		$this->requestAuthorById("?author=$author", false);
+
+		$this->assertFalse(has_action('template_redirect', [$this->module, 'blockAuthorLookup']));
+	}
+
+	public function test_visitors_cannot_turn_a_user_number_into_a_login_name(): void {
+		$author = $this->publishedAuthor();
+
+		$this->requestAuthorById("?author=$author");
+
+		$this->assertTrue(is_404());
+		$this->assertSame(0, has_action('template_redirect', [$this->module, 'blockAuthorLookup']), 'before redirect_canonical (10), which redirects to /author/<login>/');
+		$this->assertFalse(apply_filters('redirect_canonical', 'https://example.org/author/secret-login/', ''));
+	}
+
+	public function test_unknown_user_numbers_get_the_same_answer(): void {
+		$this->requestAuthorById('?author=999999');
+
+		$this->assertTrue(is_404());
+	}
+
+	public function test_lists_and_feeds_of_user_numbers_are_blocked_too(): void {
+		$author = $this->publishedAuthor();
+
+		foreach (["?author=$author,999", "?author=$author&feed=rss2"] as $query) {
+			$this->requestAuthorById($query);
+			$this->assertTrue(is_404(), $query);
+			$this->assertFalse(is_feed(), $query);
+		}
+	}
+
+	public function test_logged_in_users_may_look_up_an_author_by_number(): void {
+		$author = $this->publishedAuthor();
+		wp_set_current_user($this->admin);
+
+		$this->requestAuthorById("?author=$author");
+
+		$this->assertTrue(is_author());
+	}
+
+	public function test_author_archives_and_other_pages_are_not_affected(): void {
+		$this->publishedAuthor();
+
+		$this->requestAuthorById('author/secret-login/');
+		$this->assertTrue(is_author());
+		$this->assertFalse(is_404());
+
+		$this->requestAuthorById('');
+		$this->assertFalse(is_404());
+	}
+
+	public function test_author_links_keep_working_with_plain_permalinks(): void {
+		// there ?author=N is the regular address of the author archive
+		$author = $this->publishedAuthor();
+		$this->set_permalink_structure('');
+		$this->enable(['block_user_enumeration' => true]);
+
+		$this->go_to(get_author_posts_url($author));
+		$this->module->blockAuthorLookup();
+
+		$this->assertTrue(is_author());
+	}
+
+	// --- embeds ----------------------------------------------------------------------------------------
+
+	public function test_embeds_of_posts_may_be_framed_by_other_sites(): void {
+		$this->enable(['security_headers' => true]);
+		$post = self::factory()->post->create();
+
+		$this->go_to(get_post_embed_url($post));
+		$embed = apply_filters('wp_headers', []);
+		$this->go_to(get_permalink($post));
+		$page = apply_filters('wp_headers', []);
+
+		$this->assertArrayNotHasKey('X-Frame-Options', $embed);
+		$this->assertSame('nosniff', $embed['X-Content-Type-Options'], 'the other headers stay');
+		$this->assertSame('SAMEORIGIN', $page['X-Frame-Options']);
 	}
 }

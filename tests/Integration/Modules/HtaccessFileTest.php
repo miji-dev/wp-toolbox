@@ -29,9 +29,13 @@ final class HtaccessFileTest extends WP_UnitTestCase {
 
 	public function test_rules_set_each_header_once_whatever_way_php_runs(): void {
 		$this->assertSame([
+			'<IfModule mod_setenvif.c>',
+			"\tSetEnvIf Request_URI \"/embed/?$\" WPTB_EMBED",
+			"\tSetEnvIf REDIRECT_WPTB_EMBED 1 WPTB_EMBED",
+			'</IfModule>',
 			'<IfModule mod_headers.c>',
 			"\tHeader unset X-Frame-Options",
-			"\tHeader always set X-Frame-Options \"SAMEORIGIN\"",
+			"\tHeader always set X-Frame-Options \"SAMEORIGIN\" env=!WPTB_EMBED",
 			"\tHeader unset X-Content-Type-Options",
 			"\tHeader always set X-Content-Type-Options \"nosniff\"",
 			"\tHeader unset Referrer-Policy",
@@ -48,7 +52,7 @@ final class HtaccessFileTest extends WP_UnitTestCase {
 		$this->assertSame([
 			'<IfModule mod_rewrite.c>',
 			"\tRewriteEngine On",
-			"\tRewriteRule ^(readme\\.html|license\\.txt)$ - [NC,R=404,L]",
+			"\tRewriteRule ^(readme\\.html|liesmich\\.html|license\\.txt)$ - [NC,R=404,L]",
 			'</IfModule>',
 		], HtaccessFile::versionFileRules());
 	}
@@ -77,7 +81,7 @@ final class HtaccessFileTest extends WP_UnitTestCase {
 
 		$this->assertStringStartsWith(self::EXISTING, $this->content());
 		$this->assertStringContainsString("# BEGIN wp-toolbox\n", $this->content());
-		$this->assertStringContainsString("Header always set X-Frame-Options \"SAMEORIGIN\"\n", $this->content());
+		$this->assertStringContainsString("Header always set X-Frame-Options \"SAMEORIGIN\" env=!WPTB_EMBED\n", $this->content());
 		$this->assertStringEndsWith("# END wp-toolbox\n", $this->content());
 	}
 

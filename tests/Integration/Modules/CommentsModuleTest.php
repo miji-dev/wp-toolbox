@@ -279,4 +279,114 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 		// whether a site has comments is decided per project
 		$this->assertFalse($this->module->fields()[0]->default);
 	}
+
+	// --- notes of the block editor (comments of the type "note", WordPress 6.9+) ------------------------
+
+	/**
+	 * @param array<string, mixed> $params
+	 */
+	private function rest(string $method, string $route, array $params = []): \WP_REST_Response {
+		$request = new WP_REST_Request($method, $route);
+		foreach ($params as $key => $value) {
+			$request->set_param($key, $value);
+		}
+		return rest_do_request($request);
+	}
+
+	private function loginAs(string $role): void {
+		wp_set_current_user(self::factory()->user->create(['role' => $role]));
+	}
+
+	public function test_editors_can_write_read_change_and_delete_notes(): void {
+		$this->enable();
+		$this->module->removePostTypeSupport();
+		$this->loginAs('editor');
+
+		$created = $this->rest('POST', '/wp/v2/comments', ['post' => $this->post, 'type' => 'note', 'content' => 'Please check', 'status' => 'hold']);
+		$this->assertSame(201, $created->get_status(), (string) wp_json_encode($created->get_data()));
+		$route = '/wp/v2/comments/' . $created->get_data()['id'];
+
+		$list = $this->rest('GET', '/wp/v2/comments', ['post' => $this->post, 'type' => 'note', 'status' => 'all', 'context' => 'edit']);
+		$this->assertCount(1, $list->get_data());
+		$this->assertSame(200, $this->rest('GET', $route, ['context' => 'edit'])->get_status());
+		$this->assertSame(200, $this->rest('POST', $route, ['content' => 'Done'])->get_status());
+		$this->assertSame(200, $this->rest('DELETE', $route, ['force' => true])->get_status());
+	}
+
+	public function test_regular_comments_stay_unreachable_for_editors(): void {
+		$comment = self::factory()->comment->create(['comment_post_ID' => $this->post]);
+		$this->enable();
+		$this->loginAs('administrator');
+
+		$requests = [
+			['GET', '/wp/v2/comments', []],
+			['GET', '/wp/v2/comments', ['type' => 'comment']],
+			['GET', '/wp/v2/comments', ['type' => ['note', 'comment']]],
+			['GET', '/WP/v2/Comments', []],
+			['POST', '/wp/v2/comments', ['post' => $this->post, 'content' => 'x']],
+			['GET', "/wp/v2/comments/$comment", []],
+			['GET', "/wp/v2/comments/$comment", ['type' => 'note']],
+			['DELETE', "/wp/v2/comments/$comment", ['type' => 'note', 'force' => true]],
+			['GET', '/wp/v2/comments/999999', []],
+		];
+		foreach ($requests as [$method, $route, $params]) {
+			$this->assertSame(404, $this->rest($method, $route, $params)->get_status(), "$method $route " . wp_json_encode($params));
+		}
+		$this->assertNotNull(get_comment($comment));
+	}
+
+	public function test_visitors_and_subscribers_do_not_get_the_comment_routes_at_all(): void {
+		$this->enable();
+		$this->assertSame(404, $this->rest('GET', '/wp/v2/comments', ['type' => 'note'])->get_status());
+
+		$this->loginAs('subscriber');
+		$this->assertSame(404, $this->rest('GET', '/wp/v2/comments', ['type' => 'note'])->get_status());
+	}
+
+	public function test_other_routes_are_not_affected_by_the_comment_lock(): void {
+		$this->enable();
+		$this->loginAs('editor');
+
+		$this->assertSame(200, $this->rest('GET', '/wp/v2/posts')->get_status());
+	}
+
+	// --- dashboard --------------------------------------------------------------------------------------
+
+	private function dashboard(string $widget): string {
+		require_once ABSPATH . 'wp-admin/includes/dashboard.php';
+		$this->loginAs('administrator');
+		set_current_screen('dashboard');
+		do_action('load-index.php');
+		ob_start();
+		$widget();
+		set_current_screen('front');
+		return (string) ob_get_clean();
+	}
+
+	public function test_off_the_dashboard_shows_comments(): void {
+		self::factory()->comment->create(['comment_post_ID' => $this->post, 'comment_content' => 'Old comment']);
+		$this->enable(false);
+
+		$this->assertStringContainsString('comment-count', $this->dashboard('wp_dashboard_right_now'));
+		$this->assertStringContainsString('Old comment', $this->dashboard('wp_dashboard_site_activity'));
+	}
+
+	public function test_the_dashboard_shows_no_comments(): void {
+		self::factory()->comment->create(['comment_post_ID' => $this->post, 'comment_content' => 'Old comment']);
+		$this->enable();
+
+		$this->assertStringNotContainsString('comment-count', $this->dashboard('wp_dashboard_right_now'));
+		$this->assertStringNotContainsString('Old comment', $this->dashboard('wp_dashboard_site_activity'));
+	}
+
+	public function test_dashboard_widgets_still_get_other_kinds_of_comments(): void {
+		// plugins store e.g. reviews or order notes as comments of their own type
+		self::factory()->comment->create(['comment_post_ID' => $this->post, 'comment_type' => 'review']);
+		$this->enable();
+		do_action('load-index.php');
+
+		$this->assertCount(1, get_comments(['type' => 'review']));
+		$this->assertSame([], get_comments([]));
+		$this->assertSame(0, get_comments(['count' => true]));
+	}
 }

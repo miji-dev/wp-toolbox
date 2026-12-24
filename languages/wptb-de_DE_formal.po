@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wp toolbox 4.0.0-alpha.1\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
-"POT-Creation-Date: 2026-12-22T16:50:14+00:00\n"
+"POT-Creation-Date: 2026-12-24T13:35:51+00:00\n"
 "PO-Revision-Date: 2026-09-25 12:00+0200\n"
 "Last-Translator: Michael Stahl\n"
 "Language-Team: Michael Stahl\n"
@@ -395,33 +395,37 @@ msgstr "Beantwortet jede Feed-Anfrage mit 404 und entfernt die Feed-Link-Tags, d
 msgid "Feeds are only useful if people subscribe to a blog. Otherwise they are another copy of your content for scrapers."
 msgstr "Feeds sind nur nützlich, wenn jemand einen Blog abonniert. Sonst sind sie nur eine weitere Kopie Ihrer Inhalte für Scraper."
 
-#: src/Modules/Comments/CommentsModule.php:39
+#: src/Modules/Comments/CommentsModule.php:45
 msgid "Comments"
 msgstr "Kommentare"
 
-#: src/Modules/Comments/CommentsModule.php:43
+#: src/Modules/Comments/CommentsModule.php:49
 msgid "Comments, pingbacks and trackbacks."
 msgstr "Kommentare, Pingbacks und Trackbacks."
 
-#: src/Modules/Comments/CommentsModule.php:51
+#: src/Modules/Comments/CommentsModule.php:57
 msgid "Disable comments and pingbacks completely"
 msgstr "Kommentare und Pingbacks vollständig deaktivieren"
 
-#: src/Modules/Comments/CommentsModule.php:52
+#: src/Modules/Comments/CommentsModule.php:58
 msgid "Turns off comments, pingbacks and trackbacks everywhere: on all content types, in the admin, in the block editor, in feeds and in all interfaces. Existing comments are hidden but stay in the database."
 msgstr "Schaltet Kommentare, Pingbacks und Trackbacks überall ab: bei allen Inhaltstypen, im Adminbereich, im Block-Editor, in Feeds und in allen Schnittstellen. Vorhandene Kommentare werden ausgeblendet, bleiben aber in der Datenbank."
 
-#: src/Modules/Comments/CommentsModule.php:53
-msgid "Closes comments and pings for every post type and removes comment support from them, answers \"closed\" for the discussion defaults, hides existing comments, removes the comment routes from the REST API and the pingback methods from XML-RPC, stops outgoing pings, answers comment feeds with 404, and removes the Comments menu, the Discussion settings page, the toolbar item, the comment columns, the Recent Comments widget and the comment blocks."
-msgstr "Schließt Kommentare und Pings für jeden Post-Type und entfernt dort die Kommentar-Unterstützung, antwortet mit „geschlossen“ auf die Diskussions-Voreinstellungen, blendet vorhandene Kommentare aus, entfernt die Kommentar-Routen aus der REST-API und die Pingback-Methoden aus XML-RPC, stoppt ausgehende Pings, beantwortet Kommentar-Feeds mit 404 und entfernt das Menü „Kommentare“, die Einstellungsseite „Diskussion“, den Eintrag in der Werkzeugleiste, die Kommentar-Spalten, das Widget „Neueste Kommentare“ und die Kommentar-Blöcke."
+#: src/Modules/Comments/CommentsModule.php:59
+msgid "Closes comments and pings for every post type and removes comment support from them, answers \"closed\" for the discussion defaults, hides existing comments, removes comments from the REST API and the pingback methods from XML-RPC, stops outgoing pings, answers comment feeds with 404, and removes the Comments menu, the Discussion settings page, the toolbar item, the comment columns, the Recent Comments widget, the comment blocks and the comments on the dashboard. The notes editors leave each other in the block editor are not comments and keep working."
+msgstr "Schließt Kommentare und Pings für jeden Post-Type und entfernt dort die Kommentar-Unterstützung, antwortet mit „geschlossen“ auf die Diskussions-Voreinstellungen, blendet vorhandene Kommentare aus, entfernt die Kommentar-Routen aus der REST-API und die Pingback-Methoden aus XML-RPC, stoppt ausgehende Pings, beantwortet Kommentar-Feeds mit 404 und entfernt das Menü „Kommentare“, die Einstellungsseite „Diskussion“, den Eintrag in der Werkzeugleiste, die Kommentar-Spalten, das Widget „Neueste Kommentare“, die Kommentar-Blöcke und die Kommentare auf dem Dashboard. Die Notizen, die sich Redakteure im Block-Editor hinterlassen, sind keine Kommentare und funktionieren weiter."
 
-#: src/Modules/Comments/CommentsModule.php:54
+#: src/Modules/Comments/CommentsModule.php:60
 msgid "Most business sites never use comments, but WordPress keeps the whole machinery running: open comment forms attract spam, pingbacks can be abused to attack other sites, and the admin shows menus nobody needs."
 msgstr "Die meisten Firmen-Websites nutzen nie Kommentare, aber WordPress hält die ganze Maschinerie am Laufen: Offene Kommentarformulare ziehen Spam an, Pingbacks lassen sich für Angriffe auf andere Websites missbrauchen, und der Adminbereich zeigt Menüs, die niemand braucht."
 
-#: src/Modules/Comments/CommentsModule.php:55
+#: src/Modules/Comments/CommentsModule.php:61
 msgid "Comment blocks and widgets (including Elementor's \"Post Comments\") show nothing. Posts created while this is on are saved with comments closed and stay closed if you switch it off again; everything else comes back, including existing comments."
 msgstr "Kommentar-Blöcke und -Widgets (auch „Beitragskommentare“ von Elementor) zeigen nichts an. Beiträge, die erstellt werden, während das aktiv ist, werden mit geschlossenen Kommentaren gespeichert und bleiben geschlossen, wenn Sie es wieder abschalten; alles andere kommt zurück, auch vorhandene Kommentare."
+
+#: src/Modules/Comments/CommentsModule.php:157
+msgid "No route was found matching the URL and request method."
+msgstr "Es wurde keine Route gefunden, die zur URL und zur Anfragemethode passt."
 
 #: src/Modules/Dashboard/DashboardModule.php:23
 msgid "Dashboard"
@@ -1017,115 +1021,115 @@ msgstr "Größen, die nichts nutzt, füllen nur den Server und die Backups. Beso
 msgid "If the theme or a plugin asks for a size that doesn't exist, WordPress uses the next larger one. Only disable sizes you know are unused."
 msgstr "Fragt das Theme oder ein Plugin nach einer Größe, die es nicht gibt, nimmt WordPress die nächstgrößere. Deaktivieren Sie nur Größen, von denen Sie wissen, dass sie ungenutzt sind."
 
-#: src/Modules/Security/SecurityModule.php:39
+#: src/Modules/Security/SecurityModule.php:41
 msgid "Security"
 msgstr "Sicherheit"
 
-#: src/Modules/Security/SecurityModule.php:43
+#: src/Modules/Security/SecurityModule.php:45
 msgid "Closes doors WordPress leaves open by default. Login protection (login errors, brute force) is best left to Wordfence, which does it by default."
 msgstr "Schließt Türen, die WordPress standardmäßig offen lässt. Anmeldeschutz (Anmeldefehler, Brute Force) überlässt man am besten Wordfence, das das standardmäßig tut."
 
-#: src/Modules/Security/SecurityModule.php:51
+#: src/Modules/Security/SecurityModule.php:53
 msgid "Disable XML-RPC"
 msgstr "XML-RPC deaktivieren"
 
-#: src/Modules/Security/SecurityModule.php:52
+#: src/Modules/Security/SecurityModule.php:54
 msgid "Switches off the old XML-RPC interface (xmlrpc.php) completely."
 msgstr "Schaltet die alte XML-RPC-Schnittstelle (xmlrpc.php) vollständig ab."
 
-#: src/Modules/Security/SecurityModule.php:53
+#: src/Modules/Security/SecurityModule.php:55
 msgid "Answers every request to xmlrpc.php with 403 \"forbidden\" right after WordPress has loaded, disables all XML-RPC methods, and removes the X-Pingback header that advertises the interface."
 msgstr "Beantwortet jede Anfrage an xmlrpc.php direkt nach dem Laden von WordPress mit 403 „verboten“, deaktiviert alle XML-RPC-Methoden und entfernt den X-Pingback-Header, der die Schnittstelle bewirbt."
 
-#: src/Modules/Security/SecurityModule.php:54
+#: src/Modules/Security/SecurityModule.php:56
 msgid "XML-RPC predates the REST API and is hardly used anymore, but it is a favourite target: attackers use it to try hundreds of passwords in a single request and to misuse sites for attacks on others."
 msgstr "XML-RPC ist älter als die REST-API und wird kaum noch genutzt, ist aber ein beliebtes Angriffsziel: Angreifer probieren darüber Hunderte Passwörter in einer einzigen Anfrage aus und missbrauchen Websites für Angriffe auf andere."
 
-#: src/Modules/Security/SecurityModule.php:55
+#: src/Modules/Security/SecurityModule.php:57
 msgid "Tools that still use XML-RPC stop working with this site, e.g. Jetpack and some older publishing apps."
 msgstr "Werkzeuge, die noch XML-RPC nutzen, funktionieren mit dieser Website nicht mehr, z. B. Jetpack und manche ältere Publishing-Apps."
 
-#: src/Modules/Security/SecurityModule.php:60
+#: src/Modules/Security/SecurityModule.php:62
 msgid "Disable the theme and plugin file editor"
 msgstr "Theme- und Plugin-Datei-Editor deaktivieren"
 
-#: src/Modules/Security/SecurityModule.php:61
+#: src/Modules/Security/SecurityModule.php:63
 msgid "Removes the code editors under Appearance → Theme File Editor and Tools → Plugin File Editor for everyone, including administrators. Installing and updating plugins and themes keeps working."
 msgstr "Entfernt die Code-Editoren unter Design → Theme-Datei-Editor und Werkzeuge → Plugin-Datei-Editor für alle, auch für Administratoren. Plugins und Themes installieren und aktualisieren funktioniert weiterhin."
 
-#: src/Modules/Security/SecurityModule.php:62
+#: src/Modules/Security/SecurityModule.php:64
 msgid "Denies the edit_themes, edit_plugins and edit_files capabilities to all users, which is what WordPress' DISALLOW_FILE_EDIT constant does, but switchable."
 msgstr "Verweigert allen Benutzern die Berechtigungen edit_themes, edit_plugins und edit_files. Das entspricht der WordPress-Konstante DISALLOW_FILE_EDIT, ist aber schaltbar."
 
-#: src/Modules/Security/SecurityModule.php:63
+#: src/Modules/Security/SecurityModule.php:65
 msgid "Anyone who gets into an admin account could use the editor to run their own code on the server. Editing live code is also an easy way to break a site."
 msgstr "Wer in ein Admin-Konto kommt, könnte über den Editor eigenen Code auf dem Server ausführen. Live-Code zu bearbeiten ist außerdem ein einfacher Weg, eine Website kaputtzumachen."
 
-#: src/Modules/Security/SecurityModule.php:64
+#: src/Modules/Security/SecurityModule.php:66
 msgid "Changes to a child theme (e.g. Hello Elementor's functions.php) have to be made via FTP or a deployment instead."
 msgstr "Änderungen an einem Child-Theme (z. B. der functions.php von Hello Elementor) müssen stattdessen per FTP oder Deployment erfolgen."
 
-#: src/Modules/Security/SecurityModule.php:69
+#: src/Modules/Security/SecurityModule.php:71
 msgid "Send security headers"
 msgstr "Sicherheits-Header senden"
 
-#: src/Modules/Security/SecurityModule.php:70
+#: src/Modules/Security/SecurityModule.php:72
 msgid "Tells browsers to be stricter with your site: other sites may not show your pages in a frame, file types are not guessed, and only your domain (not the full address) is passed on when visitors follow a link to another site. The header that reveals the PHP version is removed."
 msgstr "Weist Browser an, mit Ihrer Website strenger zu sein: Andere Websites dürfen Ihre Seiten nicht in einem Frame anzeigen, Dateitypen werden nicht erraten, und wenn Besucher einem Link auf eine andere Website folgen, wird nur Ihre Domain weitergegeben (nicht die vollständige Adresse). Der Header, der die PHP-Version verrät, wird entfernt."
 
-#: src/Modules/Security/SecurityModule.php:71
+#: src/Modules/Security/SecurityModule.php:73
 msgid "Sends X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin, and removes X-Powered-By. On Apache and LiteSpeed servers the same rules are also written to .htaccess (in a block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin), so they also reach pages served from a page cache like WP-Optimize, and static files."
 msgstr "Sendet X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff und Referrer-Policy: strict-origin-when-cross-origin und entfernt X-Powered-By. Auf Apache- und LiteSpeed-Servern werden dieselben Regeln zusätzlich in die .htaccess geschrieben (in einem mit „wp-toolbox“ markierten Block, der wieder entfernt wird, wenn Sie das abschalten oder das Plugin deaktivieren), damit sie auch Seiten aus einem Seiten-Cache wie WP-Optimize und statische Dateien erreichen."
 
-#: src/Modules/Security/SecurityModule.php:72
+#: src/Modules/Security/SecurityModule.php:74
 msgid "These headers protect visitors against clickjacking (your page invisibly framed by another site) and content sniffing attacks, and give other sites less information about your visitors."
 msgstr "Diese Header schützen Besucher vor Clickjacking (Ihre Seite unsichtbar in eine fremde Website eingebettet) und Content-Sniffing-Angriffen und geben anderen Websites weniger Informationen über Ihre Besucher."
 
-#: src/Modules/Security/SecurityModule.php:73
-msgid "Other websites can no longer show your pages in an iframe; the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins."
-msgstr "Andere Websites können Ihre Seiten nicht mehr in einem iframe anzeigen; der Elementor-Editor ist nicht betroffen (er bettet Seiten derselben Website ein). Diese Werte ersetzen Werte für dieselben Header, die der Server oder andere Plugins setzen."
+#: src/Modules/Security/SecurityModule.php:75
+msgid "Other websites can no longer show your pages in an iframe, except for WordPress' own preview cards of your posts (embeds); the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins."
+msgstr "Andere Websites können Ihre Seiten nicht mehr in einem iframe anzeigen, ausgenommen die WordPress-eigenen Vorschaukarten Ihrer Beiträge (Einbettungen); der Elementor-Editor ist nicht betroffen (er bettet Seiten derselben Website ein). Diese Werte ersetzen Werte für dieselben Header, die der Server oder andere Plugins setzen."
 
-#: src/Modules/Security/SecurityModule.php:78
+#: src/Modules/Security/SecurityModule.php:80
 msgid "Hide login names from visitors"
 msgstr "Anmeldenamen vor Besuchern verbergen"
 
-#: src/Modules/Security/SecurityModule.php:79
+#: src/Modules/Security/SecurityModule.php:81
 msgid "Visitors who are not logged in can no longer look up the site's users and their login names. Logged-in users, the block editor and the Elementor editor see the users as before."
 msgstr "Besucher, die nicht angemeldet sind, können die Benutzer der Website und ihre Anmeldenamen nicht mehr abrufen. Angemeldete Benutzer, der Block-Editor und der Elementor-Editor sehen die Benutzer wie bisher."
 
-#: src/Modules/Security/SecurityModule.php:80
-msgid "Answers the REST API's user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 \"not logged in\" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), and leaves the users out of the XML sitemap. Author archives (example.com/?author=1) are removed under Blog features → Remove archive pages."
-msgstr "Beantwortet die Benutzer-Routen der REST-API (/wp-json/wp/v2/users und /wp-json/wp/v2/users/<id>) für Besucher mit 401 „nicht angemeldet“, nennt in Einbettungen Ihrer Beiträge auf anderen Websites (oEmbed) die Website statt des Autors und lässt die Benutzer aus der XML-Sitemap weg. Autorenarchive (example.com/?author=1) entfernen Sie unter Blog-Funktionen → Archivseiten entfernen."
+#: src/Modules/Security/SecurityModule.php:82
+msgid "Answers the REST API's user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 \"not logged in\" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), leaves the users out of the XML sitemap, and answers example.com/?author=1 with \"not found\" instead of redirecting to the author archive, whose address contains the login name. The author archives themselves are removed under Blog features → Remove archive pages."
+msgstr "Beantwortet die Benutzer-Routen der REST-API (/wp-json/wp/v2/users und /wp-json/wp/v2/users/<id>) für Besucher mit 401 „nicht angemeldet“, nennt in Einbettungen Ihrer Beiträge auf anderen Websites (oEmbed) die Website statt des Autors, lässt die Benutzer aus der XML-Sitemap weg und beantwortet example.com/?author=1 mit „nicht gefunden“, statt auf das Autorenarchiv weiterzuleiten, dessen Adresse den Anmeldenamen enthält. Die Autorenarchive selbst entfernen Sie unter Blog-Funktionen → Archivseiten entfernen."
 
-#: src/Modules/Security/SecurityModule.php:81
+#: src/Modules/Security/SecurityModule.php:83
 msgid "Out of the box, anyone can fetch the list of everyone who has published something, with their login names. That gives attackers half of every login, which they then try with common passwords."
 msgstr "Standardmäßig kann jeder die Liste aller abrufen, die etwas veröffentlicht haben, samt Anmeldenamen. Damit haben Angreifer die halbe Anmeldung und probieren dazu gängige Passwörter aus."
 
-#: src/Modules/Security/SecurityModule.php:82
+#: src/Modules/Security/SecurityModule.php:84
 msgid "Apps and services that read the user list without logging in (rare) no longer see it."
 msgstr "Apps und Dienste, die die Benutzerliste ohne Anmeldung lesen (selten), sehen sie nicht mehr."
 
-#: src/Modules/Security/SecurityModule.php:87
+#: src/Modules/Security/SecurityModule.php:89
 msgid "Block readme.html and license.txt"
 msgstr "readme.html und license.txt sperren"
 
-#: src/Modules/Security/SecurityModule.php:88
-msgid "The files readme.html and license.txt in the WordPress folder answer \"not found\". They reveal which WordPress version the site runs, which helps attackers pick known weaknesses."
-msgstr "Die Dateien readme.html und license.txt im WordPress-Ordner antworten mit „nicht gefunden“. Sie verraten, welche WordPress-Version die Website nutzt, und helfen Angreifern so, bekannte Schwachstellen auszuwählen."
+#: src/Modules/Security/SecurityModule.php:90
+msgid "The files readme.html (in German installations also liesmich.html) and license.txt in the WordPress folder answer \"not found\". They help attackers find out which WordPress version the site runs and pick known weaknesses."
+msgstr "Die Dateien readme.html (in deutschen Installationen auch liesmich.html) und license.txt im WordPress-Ordner antworten mit „nicht gefunden“. Sie helfen Angreifern herauszufinden, welche WordPress-Version die Website nutzt, und bekannte Schwachstellen auszuwählen."
 
-#: src/Modules/Security/SecurityModule.php:89
+#: src/Modules/Security/SecurityModule.php:91
 msgid "Writes a rewrite rule to .htaccess (in the block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration."
 msgstr "Schreibt eine Rewrite-Regel in die .htaccess (in den mit „wp-toolbox“ markierten Block, der wieder entfernt wird, wenn Sie das abschalten oder das Plugin deaktivieren). Wirkt nur auf Apache- und LiteSpeed-Servern; bei nginx gehört die Regel in die Serverkonfiguration."
 
-#: src/Modules/Security/SecurityModule.php:90
+#: src/Modules/Security/SecurityModule.php:92
 msgid "WordPress puts these files back with every update, so deleting them helps only until the next one."
 msgstr "WordPress legt diese Dateien bei jedem Update wieder an; sie zu löschen hilft also nur bis zum nächsten."
 
-#: src/Modules/Security/SecurityModule.php:155
+#: src/Modules/Security/SecurityModule.php:159
 msgid "You are not currently logged in."
 msgstr "Sie sind derzeit nicht angemeldet."
 
-#: src/Modules/Security/SecurityModule.php:176
+#: src/Modules/Security/SecurityModule.php:191
 msgid "XML-RPC services are disabled on this site."
 msgstr "XML-RPC-Dienste sind auf dieser Website deaktiviert."
 

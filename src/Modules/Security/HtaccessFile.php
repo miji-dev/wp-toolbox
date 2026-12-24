@@ -14,6 +14,8 @@ final class HtaccessFile {
 	public const MARKER = 'wp-toolbox';
 	private const COMMENT = '# Added by the wp toolbox plugin (Settings → Toolbox → Security). Changes here are overwritten.';
 
+	private const EMBED_ENV = 'WPTB_EMBED';
+
 	public const HEADERS = [
 		'X-Frame-Options' => 'SAMEORIGIN',
 		'X-Content-Type-Options' => 'nosniff',
@@ -34,13 +36,23 @@ final class HtaccessFile {
 	 * the other depending on how PHP runs (module or FastCGI), and a doubled X-Frame-Options is ignored by browsers.
 	 * Without mod_headers the block does nothing.
 	 *
+	 * WordPress' preview cards (/some-post/embed/) are made to be framed by other sites: no X-Frame-Options there.
+	 *
 	 * @return list<string>
 	 */
 	public static function headerRules(): array {
-		$rules = ['<IfModule mod_headers.c>'];
+		$rules = [
+			'<IfModule mod_setenvif.c>',
+			"\tSetEnvIf Request_URI \"/embed/?$\" " . self::EMBED_ENV,
+			// the permalink rewrite to index.php is a new request in which the variable gets this prefix
+			"\tSetEnvIf REDIRECT_" . self::EMBED_ENV . ' 1 ' . self::EMBED_ENV,
+			'</IfModule>',
+			'<IfModule mod_headers.c>',
+		];
 		foreach (self::HEADERS as $name => $value) {
+			$condition = $name === 'X-Frame-Options' ? ' env=!' . self::EMBED_ENV : '';
 			$rules[] = "\tHeader unset $name";
-			$rules[] = "\tHeader always set $name \"$value\"";
+			$rules[] = "\tHeader always set $name \"$value\"$condition";
 		}
 		$rules[] = "\tHeader unset X-Powered-By";
 		$rules[] = "\tHeader always unset X-Powered-By";
@@ -49,7 +61,7 @@ final class HtaccessFile {
 	}
 
 	/**
-	 * readme.html and license.txt name the WordPress version; core updates put them back, so deleting them is no fix.
+	 * readme.html (German packages add liesmich.html) and license.txt name the WordPress version; core updates put them back, so deleting them is no fix.
 	 *
 	 * A rewrite rule rather than an access rule: WordPress' permalinks already need the override rewrite rules use,
 	 * access rules need AuthConfig, which a host may not allow (every request would then fail with 500). The pattern
@@ -61,7 +73,7 @@ final class HtaccessFile {
 		return [
 			'<IfModule mod_rewrite.c>',
 			"\tRewriteEngine On",
-			"\tRewriteRule ^(readme\\.html|license\\.txt)$ - [NC,R=404,L]",
+			"\tRewriteRule ^(readme\\.html|liesmich\\.html|license\\.txt)$ - [NC,R=404,L]",
 			'</IfModule>',
 		];
 	}

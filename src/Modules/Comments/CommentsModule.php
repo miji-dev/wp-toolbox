@@ -9,13 +9,19 @@ use Miji\Toolbox\Settings\Field;
 use Miji\Toolbox\Settings\Settings;
 use Miji\Toolbox\Support\HiddenBlocks;
 use Miji\Toolbox\Support\NotFound;
+use stdClass;
 use WP_Admin_Bar;
+use WP_Comment_Query;
+use WP_Error;
+use WP_REST_Request;
 
 /**
  * Turns comments, pingbacks and trackbacks off everywhere. Existing comments stay in the database.
  */
 final class CommentsModule implements Module {
 	public const EDITOR_SCRIPT = 'wptb-hide-comment-blocks';
+
+	private const COMMENTS_ROUTE = '#^/wp/v2/comments(?:/(\d+))?(?:/|$)#i';
 
 	private const ADMIN_PAGES = ['edit-comments.php', 'comment.php', 'options-discussion.php'];
 
@@ -50,7 +56,7 @@ final class CommentsModule implements Module {
 				false,
 				__('Disable comments and pingbacks completely', 'wptb'),
 				what: __('Turns off comments, pingbacks and trackbacks everywhere: on all content types, in the admin, in the block editor, in feeds and in all interfaces. Existing comments are hidden but stay in the database.', 'wptb'),
-				how: __('Closes comments and pings for every post type and removes comment support from them, answers "closed" for the discussion defaults, hides existing comments, removes the comment routes from the REST API and the pingback methods from XML-RPC, stops outgoing pings, answers comment feeds with 404, and removes the Comments menu, the Discussion settings page, the toolbar item, the comment columns, the Recent Comments widget and the comment blocks.', 'wptb'),
+				how: __('Closes comments and pings for every post type and removes comment support from them, answers "closed" for the discussion defaults, hides existing comments, removes comments from the REST API and the pingback methods from XML-RPC, stops outgoing pings, answers comment feeds with 404, and removes the Comments menu, the Discussion settings page, the toolbar item, the comment columns, the Recent Comments widget, the comment blocks and the comments on the dashboard. The notes editors leave each other in the block editor are not comments and keep working.', 'wptb'),
 				why: __('Most business sites never use comments, but WordPress keeps the whole machinery running: open comment forms attract spam, pingbacks can be abused to attack other sites, and the admin shows menus nobody needs.', 'wptb'),
 				sideEffects: __('Comment blocks and widgets (including Elementor\'s "Post Comments") show nothing. Posts created while this is on are saved with comments closed and stay closed if you switch it off again; everything else comes back, including existing comments.', 'wptb'),
 			),
@@ -81,6 +87,7 @@ final class CommentsModule implements Module {
 
 		// APIs
 		add_filter('rest_endpoints', [$this, 'removeRestRoutes']);
+		add_filter('rest_pre_dispatch', [$this, 'allowOnlyNotes'], 10, 3);
 		add_filter('xmlrpc_methods', [$this, 'removeXmlrpcMethods']);
 		add_filter('wp_headers', [$this, 'removePingbackHeader']);
 
@@ -101,6 +108,8 @@ final class CommentsModule implements Module {
 			add_filter($hook, [$this, 'removeCommentsColumn']);
 		}
 		add_action('widgets_init', [$this, 'unregisterWidgets'], PHP_INT_MAX);
+		add_filter('wp_count_comments', [$this, 'countNoComments'], PHP_INT_MAX);
+		add_action('load-index.php', [$this, 'hideCommentsOnDashboard']);
 
 		// blocks
 		$this->blocks()->register();
@@ -114,16 +123,64 @@ final class CommentsModule implements Module {
 	}
 
 	/**
+	 * Whoever can edit posts keeps the routes for the block editor's notes, see allowOnlyNotes().
+	 *
 	 * @param array<string, mixed> $endpoints
 	 * @return array<string, mixed>
 	 */
 	public function removeRestRoutes(array $endpoints): array {
+		if (self::mayUseNotes()) {
+			return $endpoints;
+		}
 		foreach (array_keys($endpoints) as $route) {
 			if ($route === '/wp/v2/comments' || str_starts_with($route, '/wp/v2/comments/')) {
 				unset($endpoints[$route]);
 			}
 		}
 		return $endpoints;
+	}
+
+	/**
+	 * The block editor stores its notes as comments of the type "note" and uses the comment routes for them.
+	 * Requests for anything else get the answer of a route that doesn't exist.
+	 *
+	 * @param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function allowOnlyNotes(mixed $result, mixed $server, WP_REST_Request $request): mixed {
+		if ($result !== null || preg_match(self::COMMENTS_ROUTE, $request->get_route(), $m) !== 1 || $request->get_method() === 'OPTIONS') {
+			return $result;
+		}
+		$type = isset($m[1]) ? get_comment((int) $m[1])?->comment_type : $request->get_param('type');
+		if ($type === 'note' && self::mayUseNotes()) {
+			return $result;
+		}
+		return new WP_Error('rest_no_route', __('No route was found matching the URL and request method.', 'wptb'), ['status' => 404]);
+	}
+
+	private static function mayUseNotes(): bool {
+		return current_user_can('edit_posts') || current_user_can('edit_pages');
+	}
+
+	/**
+	 * "At a Glance" lists the number of comments when there are any.
+	 */
+	public function countNoComments(): stdClass {
+		return (object) array_fill_keys(['approved', 'moderated', 'spam', 'trash', 'post-trashed', 'total_comments', 'all'], 0);
+	}
+
+	public function hideCommentsOnDashboard(): void {
+		add_filter('comments_pre_query', [$this, 'findNoComments'], 10, 2);
+	}
+
+	/**
+	 * Only queries without a type (like the "Activity" widget's): plugins store other things as comments of their own type.
+	 */
+	public function findNoComments(mixed $result, WP_Comment_Query $query): mixed {
+		$vars = $query->query_vars;
+		if ($result !== null || !empty($vars['type']) || !empty($vars['type__in'])) {
+			return $result;
+		}
+		return empty($vars['count']) ? [] : 0;
 	}
 
 	/**
