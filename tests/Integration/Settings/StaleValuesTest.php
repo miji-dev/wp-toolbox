@@ -46,6 +46,23 @@ final class StaleValuesTest extends WP_UnitTestCase {
 		$this->assertSame(['page'], $this->settings->get('editor', 'types'), 'the stale value is dropped on the way');
 	}
 
+	public function test_a_stale_value_in_front_of_a_valid_one_leaves_a_clean_list(): void {
+		remove_all_filters('sanitize_option_' . Settings::OPTION);
+		update_option(Settings::OPTION, ['editor' => ['types' => ['event', 'page'], 'other' => false]]);
+		$this->settings->registerSetting();
+
+		$this->assertTrue($this->settings->update(['editor' => ['other' => true]]));
+
+		$this->assertSame(['page'], get_option(Settings::OPTION)['editor']['types']);
+	}
+
+	public function test_a_damaged_stored_list_with_duplicates_is_not_used(): void {
+		remove_all_filters('sanitize_option_' . Settings::OPTION);
+		update_option(Settings::OPTION, ['editor' => ['types' => ['page', 'page']]]);
+
+		$this->assertSame([], $this->settings->get('editor', 'types'));
+	}
+
 	public function test_explicitly_saving_an_unknown_value_is_still_rejected(): void {
 		$this->assertInstanceOf(\WP_Error::class, $this->settings->update(['editor' => ['types' => ['page', 'event']]]));
 	}

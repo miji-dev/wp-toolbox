@@ -51,10 +51,10 @@ final class MediaModuleTest extends WP_UnitTestCase {
 	}
 
 	public function test_off_changes_nothing(): void {
-		$core = sanitize_file_name('Größe Übersicht.JPG');
 		$this->enable([]);
 
-		$this->assertSame($core, sanitize_file_name('Größe Übersicht.JPG'));
+		// WordPress' own result: the case and the plain "o"/"U" stay
+		$this->assertSame('Grose-Ubersicht.JPG', sanitize_file_name('Größe Übersicht.JPG'));
 		$this->assertFalse(has_filter('intermediate_image_sizes_advanced'));
 	}
 
@@ -69,6 +69,31 @@ final class MediaModuleTest extends WP_UnitTestCase {
 
 		$result = $this->upload('Mein Foto Ä.PNG', (string) file_get_contents(DIR_TESTDATA . '/images/test-image.png'));
 		$this->assertSame('mein-foto-ae.png', basename($result['file']));
+	}
+
+	public function test_names_without_a_raw_name_are_still_cleaned(): void {
+		$this->enable(['clean_filenames' => true]);
+
+		// other plugins apply the filter with only the name, or with an empty raw name
+		$this->assertSame('mein-bild.jpg', apply_filters('sanitize_file_name', 'Mein Bild.JPG'));
+		$this->assertSame('mein-bild.jpg', apply_filters('sanitize_file_name', 'Mein Bild.JPG', ''));
+	}
+
+	public function test_cleaning_keeps_working_after_another_filter_failed(): void {
+		$this->enable(['clean_filenames' => true]);
+		$failing = static function (): never {
+			throw new \RuntimeException('broken plugin');
+		};
+		// runs after the cleaner, so it first fails inside the cleaner's own run of core's sanitizer
+		add_filter('sanitize_file_name', $failing, 21);
+		try {
+			sanitize_file_name('Größe.jpg');
+			$this->fail('no exception');
+		} catch (\RuntimeException) {
+			remove_filter('sanitize_file_name', $failing, 21);
+		}
+
+		$this->assertSame('groesse.jpg', sanitize_file_name('Größe.jpg'));
 	}
 
 	public function test_cores_double_extension_guard_is_kept(): void {

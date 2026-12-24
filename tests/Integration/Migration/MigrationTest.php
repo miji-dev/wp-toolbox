@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Miji\Toolbox\Tests\Integration\Migration;
 
 use Miji\Toolbox\Migration\Migration;
+use Miji\Toolbox\Migration\MigrationNotice;
 use Miji\Toolbox\Plugin;
 use Miji\Toolbox\Settings\Settings;
 use Miji\Toolbox\Tests\Support\IsolatesSettingsRegistration;
@@ -99,6 +100,75 @@ final class MigrationTest extends WP_UnitTestCase {
 		$this->assertContains('page', $classic);
 	}
 
+	public function test_an_explicit_choice_is_stored_even_if_it_matches_the_default(): void {
+		update_option('only_elementor', '1');
+
+		$this->migration()->run();
+
+		$stored = get_option(Settings::OPTION);
+		$this->assertIsArray($stored);
+		$this->assertTrue($stored['elementor']['open_in_elementor']);
+	}
+
+	public function test_an_upper_case_background_color_is_stored_in_lower_case(): void {
+		$this->loadLegacyInstall(['Background_Color_color' => '#12ABEF']);
+
+		$this->migration()->run();
+
+		$this->assertSame('#12abef', $this->settings->get('login', 'background_color'));
+	}
+
+	public function test_an_invalid_background_color_is_dropped(): void {
+		$this->loadLegacyInstall(['Background_Color_color' => 'x#123abc']);
+
+		$this->migration()->run();
+
+		$this->assertSame('', $this->settings->get('login', 'background_color'));
+		$this->assertTrue($this->settings->get('comments', 'disable'), 'the rest is migrated');
+	}
+
+	/**
+	 * @dataProvider tracesOf3x
+	 */
+	public function test_any_single_trace_of_3x_is_enough(string $option): void {
+		update_option($option, '1');
+		update_option('disable_comments', '1');
+
+		$this->migration()->run();
+
+		$this->assertTrue($this->settings->get('comments', 'disable'));
+		$this->assertFalse(get_option('disable_comments'));
+	}
+
+	/**
+	 * @return list<array{string}>
+	 */
+	public static function tracesOf3x(): array {
+		return array_map(static fn (string $name): array => [$name], [
+			'external_updates-wptb', 'external_updates-swtb', 'wptb_styles_everywhere', 'swtb_styles_everywhere',
+			'Logo_media', 'Favicon_media', 'Background_Color_color', 'adminbar_position', 'only_elementor',
+		]);
+	}
+
+	/**
+	 * @dataProvider switchValues
+	 */
+	public function test_only_values_that_mean_on_are_carried_over(mixed $value, bool $on): void {
+		update_option('wptb_styles_everywhere', '1');
+		update_option('disable_comments', $value);
+
+		$this->migration()->run();
+
+		$this->assertSame($on, $this->settings->get('comments', 'disable'));
+	}
+
+	/**
+	 * @return list<array{mixed, bool}>
+	 */
+	public static function switchValues(): array {
+		return [['1', true], [1, true], [true, true], ['on', true], ['0', false], [0, false], ['', false], [2, false], ['off', false]];
+	}
+
 	public function test_settings_that_were_off_keep_the_new_defaults(): void {
 		$this->loadLegacyInstall(['disable_comments' => '', 'disable_gutenberg' => '', 'only_elementor' => '', 'Background_Color_color' => '']);
 
@@ -173,10 +243,21 @@ final class MigrationTest extends WP_UnitTestCase {
 		$this->settings->update(['comments' => ['disable' => false]]);
 
 		// e.g. a backup of the old options restored by someone: not migrated again over newer settings
+		update_option('wptb_styles_everywhere', '1');
 		update_option('disable_comments', '1');
 		$this->migration()->run();
 
 		$this->assertFalse($this->settings->get('comments', 'disable'));
+	}
+
+	public function test_an_older_data_version_is_still_updated(): void {
+		update_option(Migration::VERSION_OPTION, '0');
+		$this->loadLegacyInstall();
+
+		$this->migration()->run();
+
+		$this->assertTrue($this->settings->get('comments', 'disable'));
+		$this->assertSame(Migration::VERSION, (int) get_option(Migration::VERSION_OPTION));
 	}
 
 	public function test_a_site_without_3x_is_left_alone(): void {
@@ -220,6 +301,39 @@ final class MigrationTest extends WP_UnitTestCase {
 		$this->assertTrue($notice['analytics'], 'Google Analytics and the cookie banner were on');
 		$this->assertEqualsCanonicalizing([$old, $map, $sw], $notice['pages']);
 		$this->assertNotContains($trashed, $notice['pages']);
+	}
+
+	/**
+	 * @dataProvider singleConcerns
+	 */
+	public function test_one_concern_alone_is_reported(string $option): void {
+		update_option('wptb_styles_everywhere', '1');
+		update_option($option, '1');
+
+		$this->migration()->run();
+
+		$this->assertIsArray(get_option(Migration::NOTICE_OPTION));
+		wp_cache_delete('alloptions', 'options');
+		$this->assertArrayNotHasKey(Migration::NOTICE_OPTION, wp_load_alloptions(), 'not loaded on every request');
+	}
+
+	/**
+	 * @return list<array{string}>
+	 */
+	public static function singleConcerns(): array {
+		return [['enable_maintenance'], ['wptb_ga_activated'], ['swtb_ga_activated']];
+	}
+
+	public function test_pages_with_old_content_alone_are_listed_in_the_notice(): void {
+		update_option('wptb_styles_everywhere', '1');
+		$page = self::factory()->post->create(['post_type' => 'page', 'post_content' => '[wptb-gm]']);
+		wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+
+		$this->migration()->run();
+		ob_start();
+		(new MigrationNotice())->render();
+
+		$this->assertStringContainsString(esc_url((string) get_edit_post_link($page)), (string) ob_get_clean());
 	}
 
 	public function test_no_notice_when_nothing_needs_attention(): void {

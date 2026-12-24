@@ -117,7 +117,7 @@ final class Settings {
 	 * @return array<string, list<string>>
 	 */
 	public function locked(): array {
-		return array_map(static fn (array $values): array => array_map('strval', array_keys($values)), $this->overrides);
+		return array_map(static fn (array $values): array => array_keys($values), $this->overrides);
 	}
 
 	public function isLocked(string $module, string $key): bool {
@@ -245,7 +245,8 @@ final class Settings {
 					}
 				} else {
 					$value = array_key_exists($key, $stored[$module] ?? []) ? $stored[$module][$key] : $field->default;
-					if ($field->type === FieldType::Multi && is_array($value)) {
+					// only lists are arrays
+					if (is_array($value)) {
 						// e.g. the post type of a deactivated plugin: dropped, it would make the whole set invalid
 						$options = array_map('strval', array_keys($field->options()));
 						$value = array_values(array_filter($value, static fn (mixed $item): bool => in_array($item, $options, true)));

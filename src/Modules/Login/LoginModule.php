@@ -133,11 +133,10 @@ final class LoginModule implements Module {
 	 * @return array{string, int, int}|null url (safe inside url("…")), width, height
 	 */
 	private function logoImage(): ?array {
-		$id = match ($this->logo) {
-			'site' => $this->siteLogo(),
-			'custom' => $this->logoImage,
-			default => 0,
-		};
+		if ($this->logo === 'wordpress') {
+			return null;
+		}
+		$id = $this->logo === 'custom' ? $this->logoImage : $this->siteLogo();
 		if ($id <= 0 || !wp_attachment_is_image($id)) {
 			return null;
 		}

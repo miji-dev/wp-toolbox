@@ -45,9 +45,16 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	 * @param array<string, mixed> $values
 	 */
 	private function enable(array $values): void {
-		$this->module->register(new Settings([$this->module], ['blog' => DefaultsOff::with('blog', $values)]));
+		$this->register($values);
 		// what the module hooks on init (the test boot already ran it)
 		$this->module->hideContentTypes();
+	}
+
+	/**
+	 * @param array<string, mixed> $values
+	 */
+	private function register(array $values): void {
+		$this->module->register(new Settings([$this->module], ['blog' => DefaultsOff::with('blog', $values)]));
 	}
 
 	private function visit(string $url): void {
@@ -83,6 +90,22 @@ final class BlogModuleTest extends WP_UnitTestCase {
 		}
 		$this->assertSame($attachment_pages, get_option('wp_attachment_pages_enabled'));
 		$this->assertNotFalse(has_action('wp_head', 'feed_links'));
+		foreach (['init' => 'hideContentTypes', 'template_redirect' => 'handleRequest', 'widgets_init' => 'unregisterWidgets'] as $hook => $method) {
+			$this->assertFalse(has_action($hook, [$this->module, $method]), $hook);
+		}
+	}
+
+	public function test_content_types_are_hidden_when_wordpress_initialises(): void {
+		// only what core does on init, followed by the module
+		remove_all_actions('init');
+		add_action('init', 'create_initial_post_types', 0);
+		add_action('init', 'create_initial_taxonomies', 0);
+		$this->register(['disable_posts' => true, 'remove_taxonomies' => ['category']]);
+
+		do_action('init');
+
+		$this->assertFalse(get_post_type_object('post')->public);
+		$this->assertFalse(get_taxonomy('category')->public);
 	}
 
 	// --- posts -------------------------------------------------------------------------------------
@@ -113,6 +136,42 @@ final class BlogModuleTest extends WP_UnitTestCase {
 
 		$this->visit(get_permalink($this->page));
 		$this->assertFalse(is_404(), 'pages still work');
+
+		$this->visit(get_permalink(self::factory()->post->create(['post_type' => 'page'])));
+		$this->assertFalse(is_404(), 'pages other than the front page too');
+	}
+
+	public function test_a_homepage_showing_the_latest_posts_stays(): void {
+		$this->enable(['disable_posts' => true]);
+
+		$this->visit(home_url('/'));
+
+		$this->assertFalse(is_404());
+	}
+
+	/**
+	 * @dataProvider extendedListings
+	 *
+	 * @param list<string> $types
+	 */
+	public function test_listings_that_a_plugin_extended_to_other_types_stay(array $types, bool $gone): void {
+		add_action('pre_get_posts', static function (\WP_Query $query) use ($types): void {
+			if ($query->is_main_query()) {
+				$query->set('post_type', $types);
+			}
+		});
+		$this->enable(['disable_posts' => true]);
+
+		$this->visit(get_author_posts_url($this->author));
+
+		$this->assertSame($gone, is_404());
+	}
+
+	/**
+	 * @return array<string, array{list<string>, bool}>
+	 */
+	public static function extendedListings(): array {
+		return ['posts and pages' => [['post', 'page'], false], 'still only posts' => [['post'], true]];
 	}
 
 	/**
@@ -120,7 +179,8 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	 */
 	public function test_hidden_posts_are_not_listed_anywhere_else(string $what): void {
 		// author, date and category archives and the main feed list posts even if the type isn't public
-		$post = self::factory()->post->create(['post_title' => 'Secret post', 'post_author' => $this->author, 'post_date' => '2026-01-15 10:00:00']);
+		$post = self::factory()->post->create(['post_title' => 'Secret post', 'post_author' => $this->author, 'post_date' => '2026-01-15 10:00:00', 'tags_input' => ['misc']]);
+		set_post_format($post, 'gallery');
 		$this->enable(['disable_posts' => true]);
 
 		$this->visit(match ($what) {
@@ -128,6 +188,8 @@ final class BlogModuleTest extends WP_UnitTestCase {
 			'author archive' => get_author_posts_url($this->author),
 			'date archive' => home_url('/?m=202601'),
 			'category archive' => (string) get_category_link(1),
+			'tag archive' => (string) get_tag_link($this->tag),
+			'post format archive' => (string) get_post_format_link('gallery'),
 		});
 
 		$this->assertTrue(is_404(), $what);
@@ -139,7 +201,7 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	 * @return array<string, array{string}>
 	 */
 	public static function listsOfPosts(): array {
-		return ['feed' => ['feed'], 'author archive' => ['author archive'], 'date archive' => ['date archive'], 'category archive' => ['category archive']];
+		return ['feed' => ['feed'], 'author archive' => ['author archive'], 'date archive' => ['date archive'], 'category archive' => ['category archive'], 'tag archive' => ['tag archive'], 'post format archive' => ['post format archive']];
 	}
 
 	public function test_posts_are_excluded_from_search_and_sitemaps(): void {
@@ -160,9 +222,10 @@ final class BlogModuleTest extends WP_UnitTestCase {
 		global $pagenow, $typenow;
 		$pagenow = $page;
 		$typenow = $get['post_type'] ?? 'post';
+		remove_all_actions('admin_init');
 		$this->enable(['disable_posts' => true]);
 
-		$e = $this->catchRedirect(fn () => $this->module->blockAdminPages());
+		$e = $this->catchRedirect(static fn () => do_action('admin_init'));
 		$this->assertSame(admin_url() . ' 302', $e->location);
 	}
 
@@ -189,9 +252,10 @@ final class BlogModuleTest extends WP_UnitTestCase {
 
 	public function test_post_widgets_blocks_and_quick_draft_are_removed(): void {
 		global $wp_widget_factory, $wp_meta_boxes;
+		remove_all_actions('widgets_init');
 		$this->enable(['disable_posts' => true]);
 
-		$this->module->unregisterWidgets();
+		do_action('widgets_init');
 		foreach (['WP_Widget_Recent_Posts', 'WP_Widget_Archives', 'WP_Widget_Calendar'] as $widget) {
 			$this->assertArrayNotHasKey($widget, $wp_widget_factory->widgets, $widget);
 		}
@@ -203,10 +267,13 @@ final class BlogModuleTest extends WP_UnitTestCase {
 
 		require_once ABSPATH . 'wp-admin/includes/dashboard.php';
 		require_once ABSPATH . 'wp-admin/includes/template.php';
+		wp_set_current_user($this->author);
 		set_current_screen('dashboard');
-		add_meta_box('dashboard_quick_press', 'Quick Draft', '__return_null', 'dashboard', 'side');
-		$this->module->removeDashboardWidgets();
-		$this->assertFalse($wp_meta_boxes['dashboard']['side']['core']['dashboard_quick_press'] ?? false);
+		wp_dashboard_setup();
+		// remove_meta_box() leaves false behind
+		$this->assertFalse($wp_meta_boxes['dashboard']['side']['core']['dashboard_quick_press'] ?? null);
+		unset($GLOBALS['wp_meta_boxes']);
+		set_current_screen('front');
 	}
 
 	// --- taxonomies --------------------------------------------------------------------------------
@@ -297,6 +364,14 @@ final class BlogModuleTest extends WP_UnitTestCase {
 		$this->assertFalse(is_404(), 'category archive untouched');
 		$this->visit(get_permalink($this->post));
 		$this->assertFalse(is_404(), 'single post untouched');
+	}
+
+	public function test_an_archive_that_is_also_another_one_is_removed(): void {
+		$this->enable(['remove_archives' => ['date']]);
+
+		$this->visit(home_url('/?author=' . $this->author . '&m=' . gmdate('Y')));
+
+		$this->assertTrue(is_404());
 	}
 
 	public function test_author_ids_do_not_reveal_login_names(): void {

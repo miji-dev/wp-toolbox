@@ -8,7 +8,6 @@ use Miji\Toolbox\Module;
 use Miji\Toolbox\Settings\Field;
 use Miji\Toolbox\Settings\Settings;
 use WP_Admin_Bar;
-use WP_Error;
 
 /**
  * Less noise in the admin: toolbar, update notices, notification emails.
@@ -138,7 +137,7 @@ final class AdminModule implements Module {
 			return $send;
 		}
 		foreach ($results as $result) {
-			if (!is_object($result) || !isset($result->result) || $result->result instanceof WP_Error || $result->result !== true) {
+			if (!is_object($result) || ($result->result ?? null) !== true) {
 				return $send;
 			}
 		}

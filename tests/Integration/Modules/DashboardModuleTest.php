@@ -64,7 +64,11 @@ final class DashboardModuleTest extends WP_UnitTestCase {
 	}
 
 	public function test_selected_widgets_are_removed_from_the_real_dashboard(): void {
+		add_action('welcome_panel', 'wp_welcome_panel');
+		remove_all_actions('admin_init');
 		$this->enable(['dashboard_primary', 'dashboard_quick_press', 'dashboard_site_health']);
+		do_action('admin_init');
+		$this->assertNotFalse(has_action('welcome_panel', 'wp_welcome_panel'), 'not selected');
 
 		wp_dashboard_setup();
 
@@ -78,10 +82,20 @@ final class DashboardModuleTest extends WP_UnitTestCase {
 
 	public function test_welcome_panel_can_be_removed(): void {
 		add_action('welcome_panel', 'wp_welcome_panel');
+		remove_all_actions('admin_init');
 		$this->enable(['welcome_panel']);
 
-		$this->module->removeWelcomePanel();
+		do_action('admin_init');
 
 		$this->assertFalse(has_action('welcome_panel', 'wp_welcome_panel'));
+	}
+
+	public function test_widgets_of_plugins_that_are_not_active_are_not_offered(): void {
+		$options = $this->module->fields()[0]->options();
+
+		$this->assertArrayHasKey('dashboard_primary', $options);
+		foreach (['wpseo-dashboard-overview', 'wpseo-wincher-dashboard-overview', 'wordfence_activity_report_widget', 'e-dashboard-overview', 'wp_optimize_performance'] as $widget) {
+			$this->assertArrayNotHasKey($widget, $options, $widget);
+		}
 	}
 }

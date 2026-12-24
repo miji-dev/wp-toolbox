@@ -31,6 +31,9 @@ final class FilenameCleanerTest extends TestCase {
 			'core double-extension guard is kept' => ['shell.php_.jpg', 'shell.php_.jpg'],
 			'already clean' => ['logo-2026.svg', 'logo-2026.svg'],
 			'dash before extension' => ['Bild -.png', 'bild.png'],
+			'mixed runs of dashes and specials' => ['a - & -- b.png', 'a-b.png'],
+			'a dot inside the name is not an extension' => ['Nr.5 Angebot', 'nr.5-angebot'],
+			'line break in the name' => ["日本\n語.jpg", 'file.jpg'],
 		];
 	}
 

@@ -50,7 +50,7 @@ final class HiddenBlocks {
 	/**
 	 * @return list<string> registered block names that are hidden
 	 */
-	public function names(): array {
+	private function names(): array {
 		return array_values(array_filter(
 			array_keys(WP_Block_Type_Registry::get_instance()->get_all_registered()),
 			fn (string $name): bool => ($this->matches)($name),

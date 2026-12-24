@@ -76,6 +76,9 @@ final class SettingsToolTest extends WP_UnitTestCase {
 			'list, empty' => ['media.sizes', '', []],
 			'text' => ['media.to', 'dev@example.org', 'dev@example.org'],
 			'colour' => ['media.bg', '#1a2b3c', '#1a2b3c'],
+			'colour is stored in lower case' => ['media.bg', '#1A2B3C', '#1a2b3c'],
+			'surrounding spaces, colour' => ['media.bg', ' #1a2b3c ', '#1a2b3c'],
+			'surrounding spaces, image' => ['media.logo', " 12\n", 12],
 			'attachment' => ['media.logo', '12', 12],
 		];
 	}
@@ -139,6 +142,46 @@ final class SettingsToolTest extends WP_UnitTestCase {
 		$tool->set('blog.response', 'home');
 		$this->expectExceptionMessage('blog.response: "gone" is not an option. Options: 404, home.');
 		$tool->set('blog.response', 'gone');
+	}
+
+	public function test_lists_with_numbers_as_values_can_be_set(): void {
+		$settings = new Settings([new FakeModule('media', [Field::multi('widths', ['300' => 'Small', '600' => 'Large'], [], 'Widths', 'W.', 'H.', 'Y.')])]);
+		$tool = new SettingsTool($settings, '4.0.0');
+
+		$tool->set('media.widths', '600,300');
+		$this->assertSame(['600', '300'], $settings->get('media', 'widths'));
+
+		$this->expectExceptionMessage('media.widths: "900" is not an option. Options: 300, 600.');
+		$tool->set('media.widths', '900');
+	}
+
+	public function test_a_rejected_import_says_that_nothing_was_saved_and_why(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessageMatches('/^Nothing was saved: .*\[media\]\[bg\]/');
+		$this->tool->import(['media' => ['bg' => 'red']]);
+	}
+
+	/**
+	 * @dataProvider nothingToImport
+	 */
+	public function test_importing_nothing_writes_nothing(array $data): void {
+		$this->assertSame(['applied' => 0, 'skipped' => []], $this->tool->import($data));
+		$this->assertFalse(get_option(Settings::OPTION));
+	}
+
+	/**
+	 * @return array<string, array{array<mixed>}>
+	 */
+	public static function nothingToImport(): array {
+		return [
+			'empty object' => [[]],
+			'empty settings' => [['settings' => []]],
+		];
+	}
+
+	public function test_import_rejects_a_list(): void {
+		$this->expectExceptionMessage('This is not a wp-toolbox settings file.');
+		$this->tool->import(['settings' => [['disable' => true]]]);
 	}
 
 	public function test_resetting_an_unknown_module_is_an_error(): void {

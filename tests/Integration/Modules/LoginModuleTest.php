@@ -101,6 +101,78 @@ final class LoginModuleTest extends WP_UnitTestCase {
 		$this->assertStringContainsString(wp_get_attachment_url($image), $this->css());
 	}
 
+	public function test_a_pdf_with_preview_images_is_not_used_as_logo(): void {
+		$pdf = self::factory()->attachment->create_object(['file' => 'doc.pdf', 'post_mime_type' => 'application/pdf']);
+		$preview = ['file' => 'doc-pdf.jpg', 'width' => 600, 'height' => 800, 'mime-type' => 'image/jpeg'];
+		wp_update_attachment_metadata($pdf, ['sizes' => ['full' => $preview, 'medium_large' => $preview]]);
+		$this->enable(['logo' => 'custom', 'logo_image' => $pdf]);
+
+		$this->assertStringNotContainsString('background-image', $this->css());
+	}
+
+	public function test_without_a_chosen_image_the_current_post_is_not_used(): void {
+		// wp_attachment_is_image(0) would look at the global post
+		$GLOBALS['post'] = get_post($this->image(100, 100));
+		$this->enable(['logo' => 'custom', 'logo_image' => 0]);
+
+		$css = $this->css();
+		unset($GLOBALS['post']);
+
+		$this->assertStringNotContainsString('background-image', $css);
+	}
+
+	public function test_the_first_upload_is_not_taken_for_a_logo(): void {
+		$first = self::factory()->attachment->create_object(['import_id' => 1, 'file' => 'first.png', 'post_mime_type' => 'image/png']);
+		$this->assertSame(1, $first);
+		delete_option('site_icon'); // never saved
+		$this->enable(['logo' => 'site']);
+
+		$this->assertStringNotContainsString('background-image', $this->css());
+	}
+
+	public function test_the_wordpress_logo_stays_when_chosen(): void {
+		set_theme_mod('custom_logo', $this->image(600, 200));
+		update_option('site_icon', $this->image(512, 512, 'icon.png'));
+		$this->enable(['logo' => 'wordpress', 'background_color' => '#1a2b3c']);
+
+		$this->assertSame('body.login{background-color:#1a2b3c}', trim($this->css()));
+	}
+
+	public function test_logo_and_background_colour_work_together(): void {
+		$logo = $this->image(600, 200);
+		set_theme_mod('custom_logo', $logo);
+		$this->enable(['logo' => 'site', 'background_color' => '#1a2b3c']);
+
+		$css = $this->css();
+
+		$this->assertStringContainsString('url("' . wp_get_attachment_url($logo) . '")', $css);
+		$this->assertStringContainsString('body.login{background-color:#1a2b3c}', $css);
+	}
+
+	public function test_an_empty_theme_logo_falls_back_to_the_site_icon(): void {
+		$icon = $this->image(512, 512, 'icon.png');
+		update_option('site_icon', $icon);
+		set_theme_mod('custom_logo', 0);
+		$this->enable(['logo' => 'site']);
+
+		$this->assertStringContainsString(wp_get_attachment_url($icon), $this->css());
+	}
+
+	/**
+	 * Image plugins (e.g. for SVG) filter the dimensions and may report no usable size.
+	 *
+	 * @testWith [900, 200, 71]
+	 *           [0, 100, 120]
+	 *           [100, 0, 120]
+	 */
+	public function test_logo_box_height_follows_the_reported_dimensions(int $width, int $height, int $expected): void {
+		set_theme_mod('custom_logo', $this->image(100, 100));
+		add_filter('wp_get_attachment_image_src', static fn (): array => ['https://example.org/logo.svg', $width, $height]);
+		$this->enable(['logo' => 'site']);
+
+		$this->assertStringContainsString('height:' . $expected . 'px', $this->css());
+	}
+
 	public function test_a_deleted_or_non_image_attachment_is_ignored(): void {
 		$pdf = self::factory()->attachment->create_object(['file' => 'doc.pdf', 'post_mime_type' => 'application/pdf']);
 		$this->enable(['logo' => 'custom', 'logo_image' => $pdf]);

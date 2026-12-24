@@ -63,7 +63,7 @@ final class Migration {
 
 	public function run(): void {
 		$done = get_option(self::VERSION_OPTION);
-		if (is_numeric($done) && (int) $done >= self::VERSION) {
+		if (is_numeric($done) && $done >= self::VERSION) {
 			return;
 		}
 		if ($this->wasInstalled()) {
@@ -104,7 +104,7 @@ final class Migration {
 		if (self::on('disable_gutenberg')) {
 			// 3.x switched the block editor off for all content
 			$types = array_keys($this->settings->field('editor', 'classic_editor_for')->options());
-			$changes[] = ['editor', 'classic_editor_for', array_map(static fn (int|string $type): string => (string) $type, $types)];
+			$changes[] = ['editor', 'classic_editor_for', array_map('strval', $types)];
 		}
 		if (self::on('only_elementor')) {
 			$changes[] = ['elementor', 'open_in_elementor', true];
@@ -115,7 +115,7 @@ final class Migration {
 			$changes[] = ['login', 'logo_image', (int) $logo];
 		}
 		$color = get_option('Background_Color_color');
-		if (is_string($color) && preg_match('/^#[0-9a-fA-F]{6}\z/', $color)) {
+		if (is_string($color)) {
 			$changes[] = ['login', 'background_color', strtolower($color)];
 		}
 
@@ -152,7 +152,6 @@ final class Migration {
 			}
 			// the old update checker (Plugin Update Checker, slug wptb/swtb)
 			delete_option("external_updates-$prefix");
-			delete_site_option("external_updates-$prefix");
 			wp_clear_scheduled_hook("puc_cron_check_updates-$prefix");
 		}
 	}
@@ -183,7 +182,7 @@ final class Migration {
 			$like('"widgetType":"wptb-gm"'),
 			$like('"widgetType":"swtb-gm"'),
 		));
-		return array_values(array_unique(array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $ids)));
+		return array_map('intval', $ids);
 	}
 
 	private static function on(string $option): bool {

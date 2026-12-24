@@ -34,7 +34,6 @@ final class ReleaseTest extends TestCase {
 		$this->assertSame('https://github.com/miji-dev/wp-toolbox/releases/tag/v4.1.0', $release->url);
 		$this->assertSame("## Changes\n- one\n- two", $release->notes);
 		$this->assertSame('2026-10-01T12:00:00Z', $release->publishedAt);
-		$this->assertFalse($release->prerelease);
 	}
 
 	public static function assetFor(string $tag): array {
@@ -81,6 +80,74 @@ final class ReleaseTest extends TestCase {
 		];
 	}
 
+	public function test_a_release_that_does_not_say_whether_it_is_a_draft_is_not_used(): void {
+		$data = self::apiRelease();
+		unset($data['draft']);
+
+		$this->assertNull(Release::fromGitHub($data, self::REPO));
+	}
+
+	/**
+	 * @dataProvider badTags
+	 */
+	public function test_rejects_malformed_tags_even_with_a_matching_zip(string $tag): void {
+		$this->assertNull(Release::fromGitHub(self::apiRelease(['tag_name' => $tag] + self::assetFor($tag)), self::REPO));
+	}
+
+	public static function badTags(): array {
+		return [
+			'no version' => ['latest'],
+			'leading junk' => ['nightly-4.1.0'],
+			'trailing junk' => ['v4.1.0; rm -rf'],
+			'trailing newline' => ["v4.1.0\n"],
+		];
+	}
+
+	public function test_a_file_with_another_name_is_not_taken_as_the_zip(): void {
+		$data = self::apiRelease();
+		$data['assets'] = [['name' => 'other.zip', 'browser_download_url' => $data['assets'][1]['browser_download_url']]];
+
+		$this->assertNull(Release::fromGitHub($data, self::REPO));
+	}
+
+	/**
+	 * @dataProvider foreignPages
+	 */
+	public function test_only_links_to_pages_of_our_repository(mixed $url): void {
+		$release = Release::fromGitHub(self::apiRelease(['html_url' => $url]), self::REPO);
+
+		$this->assertSame('https://github.com/miji-dev/wp-toolbox/releases', $release?->url);
+	}
+
+	public static function foreignPages(): array {
+		return [
+			'other host' => ['https://evil.example/'],
+			'repo with a longer name' => ['https://github.com/miji-dev/wp-toolbox-evil/releases/tag/v4.1.0'],
+			'missing' => [null],
+		];
+	}
+
+	public function test_everything_survives_the_cache(): void {
+		$release = Release::fromGitHub(self::apiRelease(['body' => "Requires PHP: 8.4\nRequires at least: 7.2"]), self::REPO);
+		$this->assertNotNull($release);
+
+		$this->assertEquals($release, Release::fromArray($release->toArray()));
+	}
+
+	/**
+	 * @dataProvider requiredCacheKeys
+	 */
+	public function test_a_damaged_cache_entry_is_not_used(string $key): void {
+		$data = Release::fromGitHub(self::apiRelease(), self::REPO)?->toArray() ?? [];
+		unset($data[$key]);
+
+		$this->assertNull(Release::fromArray($data));
+	}
+
+	public static function requiredCacheKeys(): array {
+		return [['version'], ['package'], ['url'], ['notes'], ['publishedAt']];
+	}
+
 	/**
 	 * @dataProvider digests
 	 */
@@ -103,6 +170,7 @@ final class ReleaseTest extends TestCase {
 			'missing' => [null, null],
 			'too short' => ['sha256:0a0a', null],
 			'other algorithm' => ['sha512:' . $hash, null],
+			'leading junk' => ['xsha256:' . $hash, null],
 			'trailing newline' => ['sha256:' . $hash . "\n", null],
 			'not a string' => [['sha256'], null],
 		];

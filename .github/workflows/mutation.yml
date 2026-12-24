@@ -1,0 +1,54 @@
+name: Mutation testing
+
+# Changes the code in small ways and expects the tests to notice. Slower than CI, so it runs after a push and doesn't
+# hold up pull requests or releases. The minimum scores are in infection.json5 and stryker.config.json.
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'assets/src/**', 'tests/**', 'composer.*', 'package*.json', 'infection.json5', 'stryker.config.json', '.github/workflows/mutation.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: Infection
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3
+          coverage: pcov
+          tools: composer
+      - run: composer install --no-interaction --no-progress
+      - run: composer mutation -- --no-progress
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: infection-log
+          path: build/infection/infection.log
+
+  js:
+    name: Stryker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:mutation

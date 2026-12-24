@@ -60,7 +60,7 @@ final class EditorModule implements Module {
 					$options = [];
 					foreach (get_post_types(['show_ui' => true, 'show_in_rest' => true], 'objects') as $name => $type) {
 						// attachments have their own screen; core's wp_* types only work in the block editor
-						if ($name !== 'attachment' && !str_starts_with($name, 'wp_')) {
+						if ($name !== 'attachment' && !str_starts_with((string) $name, 'wp_')) {
 							$options[$name] = $type->label;
 						}
 					}

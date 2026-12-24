@@ -247,7 +247,7 @@ final class CommentsModule implements Module {
 		return new HiddenBlocks(self::EDITOR_SCRIPT, self::isCommentBlock(...));
 	}
 
-	public static function isCommentBlock(string $name): bool {
+	private static function isCommentBlock(string $name): bool {
 		return (bool) preg_match('#^core/(comment-|comments$|comments-|latest-comments$|post-comments)#', $name);
 	}
 }

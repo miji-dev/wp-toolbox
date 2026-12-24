@@ -71,7 +71,11 @@ final class EditorModuleTest extends WP_UnitTestCase {
 	public function test_openverse_is_disabled(): void {
 		$this->enable(['disable_openverse' => true]);
 
-		$this->assertFalse(apply_filters('block_editor_settings_all', ['enableOpenverseMediaCategory' => true], null)['enableOpenverseMediaCategory']);
+		$settings = apply_filters('block_editor_settings_all', ['enableOpenverseMediaCategory' => true, 'maxUploadFileSize' => 100, 'alignWide' => true], null);
+
+		$this->assertFalse($settings['enableOpenverseMediaCategory']);
+		$this->assertSame(100, $settings['maxUploadFileSize'] ?? null, 'the other editor settings stay');
+		$this->assertTrue($settings['alignWide'] ?? null);
 	}
 
 	public function test_classic_editor_for_selected_post_types(): void {
@@ -86,6 +90,21 @@ final class EditorModuleTest extends WP_UnitTestCase {
 		add_filter('use_block_editor_for_post_type', static fn (bool $use, string $type): bool => $type === 'post' ? false : $use, 5, 2);
 
 		$this->assertFalse(use_block_editor_for_post_type('post'));
+	}
+
+	public function test_a_post_type_with_a_numeric_name_can_be_selected(): void {
+		// PHP turns the array key '2024' into an integer
+		register_post_type('2024', ['show_ui' => true, 'show_in_rest' => true, 'label' => 'Year 2024']);
+		try {
+			$options = $this->module->fields()[3]->options();
+			$this->enable(['classic_editor_for' => ['2024']]);
+			$blockEditor = use_block_editor_for_post_type('2024');
+		} finally {
+			unregister_post_type('2024');
+		}
+
+		$this->assertSame('Year 2024', $options['2024'] ?? null);
+		$this->assertFalse($blockEditor);
 	}
 
 	public function test_post_type_options_are_the_editable_content_types(): void {

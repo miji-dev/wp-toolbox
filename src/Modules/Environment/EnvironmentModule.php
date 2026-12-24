@@ -186,7 +186,7 @@ final class EnvironmentModule implements Module {
 	 * @return list<string> headers without Cc and Bcc
 	 */
 	private static function withoutCopies(mixed $headers): array {
-		$lines = is_string($headers) ? preg_split('/\r?\n/', $headers) : (is_array($headers) ? $headers : []);
+		$lines = is_string($headers) ? preg_split('/\r?\n/', $headers) : $headers;
 		$lines = array_filter(is_array($lines) ? $lines : [], 'is_string');
 		return array_values(array_filter($lines, static fn (string $line): bool => !preg_match('/^\s*b?cc\s*:/i', $line)));
 	}

@@ -132,6 +132,8 @@ final class HtaccessFileTest extends WP_UnitTestCase {
 
 		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
 		$this->assertStringContainsString('# BEGIN wp-toolbox', $this->content());
+		clearstatcache();
+		$this->assertSame(0644, fileperms($this->file) & 0777, 'readable for the web server');
 	}
 
 	public function test_a_read_only_file_is_left_alone_without_errors(): void {
@@ -174,12 +176,121 @@ final class HtaccessFileTest extends WP_UnitTestCase {
 
 	public function test_the_file_is_replaced_in_one_step_with_its_permissions(): void {
 		// written next to it and renamed: Apache never reads a half-written .htaccess
-		chmod($this->file, 0604);
+		chmod($this->file, 0605);
 
 		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
 
 		clearstatcache();
-		$this->assertSame('0604', substr(sprintf('%o', fileperms($this->file)), -4));
+		$this->assertSame('0605', substr(sprintf('%o', fileperms($this->file)), -4));
 		$this->assertSame([basename($this->file)], array_values(array_filter(scandir(dirname($this->file)) ?: [], fn (string $f): bool => str_starts_with($f, basename($this->file)))), 'no temporary file left behind');
+	}
+
+	private static function block(string ...$rules): string {
+		return implode("\n", ['# BEGIN wp-toolbox', '# Added by the wp toolbox plugin (Settings → Toolbox → Security). Changes here are overwritten.', ...$rules, '# END wp-toolbox']) . "\n";
+	}
+
+	/**
+	 * @testWith ["", ""]
+	 *           ["# before\n\n", "# after\n"]
+	 *           ["", "# after\n"]
+	 */
+	public function test_rewriting_the_block_keeps_every_other_byte(string $before, string $after): void {
+		file_put_contents($this->file, $before . self::block('old') . $after);
+
+		(new HtaccessFile($this->file, apache: true))->sync(['new']);
+
+		$this->assertSame($before . self::block('new') . $after, $this->content());
+	}
+
+	public function test_removing_from_a_file_without_the_block_does_not_touch_it(): void {
+		touch($this->file, time() - 60);
+		clearstatcache();
+		$mtime = filemtime($this->file);
+
+		(new HtaccessFile($this->file, apache: true))->remove();
+
+		clearstatcache();
+		$this->assertSame($mtime, filemtime($this->file));
+	}
+
+	public function test_an_unreadable_file_is_never_overwritten(): void {
+		// writable but not readable: treating it as empty would wipe WordPress' and other plugins' rules
+		chmod($this->file, 0200);
+		try {
+			(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
+			(new HtaccessFile($this->file, apache: true))->remove();
+		} finally {
+			chmod($this->file, 0644);
+		}
+
+		$this->assertSame(self::EXISTING, $this->content());
+	}
+
+	public function test_a_symlinked_file_stays_a_link(): void {
+		$link = $this->file . '-link';
+		symlink($this->file, $link);
+		try {
+			(new HtaccessFile($link, apache: true))->sync(HtaccessFile::headerRules());
+
+			clearstatcache();
+			$this->assertTrue(is_link($link));
+			$this->assertStringContainsString('# BEGIN wp-toolbox', $this->content());
+		} finally {
+			unlink($link);
+		}
+	}
+
+	public function test_a_failed_swap_leaves_no_temporary_file(): void {
+		// a directory where the file should be: the temporary file is written, renaming it fails
+		unlink($this->file);
+		mkdir($this->file);
+		$temporary = [];
+		add_filter('wp_delete_file', static function (string $path) use (&$temporary): string {
+			$temporary[] = $path;
+			return $path;
+		});
+		set_error_handler(static fn (): bool => true, E_WARNING);
+		try {
+			(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
+			(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
+		} finally {
+			restore_error_handler();
+			rmdir($this->file);
+		}
+
+		$this->assertCount(2, $temporary);
+		$this->assertNotSame($temporary[0], $temporary[1], 'simultaneous requests must not share one');
+		foreach ($temporary as $path) {
+			$this->assertSame(dirname($this->file), dirname($path));
+			$this->assertStringStartsWith('.htaccess.wptb-', basename($path), 'never served by Apache');
+			$this->assertFileDoesNotExist($path);
+		}
+	}
+
+	public function test_by_default_the_file_in_the_site_root_is_written_where_wordpress_detects_apache(): void {
+		global $is_apache;
+		$server = $_SERVER['SCRIPT_FILENAME'];
+		$detected = $is_apache;
+		$root = $this->file . '-site';
+		mkdir($root . '/wp/wp-admin', 0777, true);
+		// WordPress in its own folder: the site root is above it
+		update_option('siteurl', get_option('home') . '/wp');
+		$_SERVER['SCRIPT_FILENAME'] = $root . '/wp/wp-admin/options.php';
+		try {
+			$is_apache = null;
+			(new HtaccessFile())->sync(HtaccessFile::headerRules());
+			$this->assertFileDoesNotExist($root . '/.htaccess');
+
+			$is_apache = true;
+			(new HtaccessFile())->sync(HtaccessFile::headerRules());
+			$this->assertStringContainsString('# BEGIN wp-toolbox', (string) file_get_contents($root . '/.htaccess'));
+		} finally {
+			$is_apache = $detected;
+			$_SERVER['SCRIPT_FILENAME'] = $server;
+			@unlink($root . '/.htaccess');
+			rmdir($root . '/wp/wp-admin');
+			rmdir($root . '/wp');
+			rmdir($root);
+		}
 	}
 }

@@ -16,7 +16,6 @@ final class Release {
 		public readonly string $url,
 		public readonly string $notes,
 		public readonly string $publishedAt,
-		public readonly bool $prerelease,
 		public readonly ?string $requiresPhp,
 		public readonly ?string $requiresWp,
 		public readonly ?string $sha256 = null,
@@ -28,7 +27,7 @@ final class Release {
 	 */
 	public static function fromGitHub(array $data, string $repo): ?self {
 		$tag = $data['tag_name'] ?? null;
-		if (!is_string($tag) || !preg_match('/^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/', $tag, $m)) {
+		if (!is_string($tag) || !preg_match('/^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/D', $tag, $m)) {
 			return null;
 		}
 		if (($data['draft'] ?? true) !== false) {
@@ -60,7 +59,6 @@ final class Release {
 			url: $url,
 			notes: $notes,
 			publishedAt: is_string($data['published_at'] ?? null) ? $data['published_at'] : '',
-			prerelease: ($data['prerelease'] ?? false) === true,
 			requiresPhp: self::requirement($notes, 'Requires PHP'),
 			requiresWp: self::requirement($notes, 'Requires at least'),
 			sha256: is_string($digest) && preg_match('/^sha256:([0-9a-f]{64})$/D', $digest, $hash) ? $hash[1] : null,
@@ -82,7 +80,6 @@ final class Release {
 			$data['url'],
 			$data['notes'],
 			$data['publishedAt'],
-			($data['prerelease'] ?? false) === true,
 			is_string($data['requiresPhp'] ?? null) ? $data['requiresPhp'] : null,
 			is_string($data['requiresWp'] ?? null) ? $data['requiresWp'] : null,
 			is_string($data['sha256'] ?? null) ? $data['sha256'] : null,
@@ -99,7 +96,6 @@ final class Release {
 			'url' => $this->url,
 			'notes' => $this->notes,
 			'publishedAt' => $this->publishedAt,
-			'prerelease' => $this->prerelease,
 			'requiresPhp' => $this->requiresPhp,
 			'requiresWp' => $this->requiresWp,
 			'sha256' => $this->sha256,
@@ -110,6 +106,6 @@ final class Release {
 	 * The release workflow writes "Requires PHP: 8.3" and "Requires at least: 7.1" into the release notes.
 	 */
 	private static function requirement(string $notes, string $label): ?string {
-		return preg_match('/^' . preg_quote($label, '/') . ':\s*(\d+(?:\.\d+){0,2})\s*$/mi', $notes, $m) ? $m[1] : null;
+		return preg_match("/^$label:\\s*(\\d+(?:\\.\\d+){0,2})\\s*$/mi", $notes, $m) ? $m[1] : null;
 	}
 }

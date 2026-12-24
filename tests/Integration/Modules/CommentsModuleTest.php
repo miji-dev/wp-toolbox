@@ -130,7 +130,7 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 	public function test_pingback_header_is_removed(): void {
 		$this->enable();
 
-		$this->assertSame(['Content-Type' => 'text/html'], apply_filters('wp_headers', ['X-Pingback' => 'https://example.org/xmlrpc.php', 'Content-Type' => 'text/html']));
+		$this->assertSame(['Content-Type' => 'text/html', 'Cache-Control' => 'no-cache'], apply_filters('wp_headers', ['X-Pingback' => 'https://example.org/xmlrpc.php', 'Content-Type' => 'text/html', 'Cache-Control' => 'no-cache']));
 	}
 
 	public function test_no_pings_are_sent(): void {
@@ -145,11 +145,12 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 	}
 
 	public function test_comment_feeds_are_404(): void {
+		remove_all_actions('template_redirect');
 		$this->enable();
 
 		$this->go_to(home_url('/?feed=comments-rss2'));
 		$this->assertTrue(is_comment_feed());
-		$this->module->blockCommentFeeds();
+		do_action('template_redirect');
 		$this->assertTrue(is_404());
 		$this->assertFalse(is_feed(), 'otherwise WordPress would still render the feed');
 
@@ -179,9 +180,10 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 		global $menu, $submenu;
 		$menu = [[__('Comments'), 'edit_posts', 'edit-comments.php'], [__('Posts'), 'edit_posts', 'edit.php']];
 		$submenu = ['options-general.php' => [[__('General'), 'manage_options', 'options-general.php'], [__('Discussion'), 'manage_options', 'options-discussion.php']]];
+		remove_all_actions('admin_menu');
 		$this->enable();
 
-		$this->module->removeAdminPages();
+		do_action('admin_menu');
 
 		$this->assertSame(['edit.php'], array_column(array_values($menu), 2));
 		$this->assertSame(['options-general.php'], array_column(array_values($submenu['options-general.php']), 2));
@@ -193,13 +195,14 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 	public function test_comment_admin_pages_redirect_to_the_dashboard(string $page): void {
 		global $pagenow;
 		$pagenow = $page;
+		remove_all_actions('admin_init');
 		$this->enable();
 		add_filter('wp_redirect', static function (string $location): never {
 			throw new RedirectException($location);
 		});
 
 		try {
-			$this->module->blockAdminPages();
+			do_action('admin_init');
 			$this->fail('no redirect');
 		} catch (RedirectException $e) {
 			$this->assertSame(admin_url(), $e->location);
@@ -227,9 +230,10 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 		$bar = new WP_Admin_Bar();
 		$bar->add_node(['id' => 'comments', 'title' => 'Comments']);
 		$bar->add_node(['id' => 'new-content', 'title' => 'New']);
+		remove_all_actions('admin_bar_menu');
 		$this->enable();
 
-		$this->module->removeAdminBarItem($bar);
+		do_action_ref_array('admin_bar_menu', [&$bar]);
 
 		$this->assertNull($bar->get_node('comments'));
 		$this->assertNotNull($bar->get_node('new-content'));
@@ -238,19 +242,29 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 	public function test_comments_column_is_removed_from_post_lists(): void {
 		$this->enable();
 
-		$this->assertSame(['title' => 'Title'], apply_filters('manage_posts_columns', ['title' => 'Title', 'comments' => 'Comments']));
-		$this->assertSame(['title' => 'Title'], apply_filters('manage_pages_columns', ['title' => 'Title', 'comments' => 'Comments']));
-		$this->assertSame(['title' => 'Title'], apply_filters('manage_media_columns', ['title' => 'Title', 'comments' => 'Comments']));
+		foreach (['manage_posts_columns', 'manage_pages_columns', 'manage_media_columns'] as $hook) {
+			$this->assertSame(['title' => 'Title', 'date' => 'Date'], apply_filters($hook, ['title' => 'Title', 'comments' => 'Comments', 'date' => 'Date']), $hook);
+		}
 	}
 
 	public function test_recent_comments_widget_is_unregistered(): void {
 		global $wp_widget_factory;
+		remove_all_actions('widgets_init');
 		$this->enable();
 
-		$this->module->unregisterWidgets();
+		do_action('widgets_init');
 
 		$this->assertArrayNotHasKey('WP_Widget_Recent_Comments', $wp_widget_factory->widgets);
 		$this->assertArrayHasKey('WP_Widget_Recent_Posts', $wp_widget_factory->widgets);
+	}
+
+	public function test_comments_are_not_counted(): void {
+		self::factory()->comment->create(['comment_post_ID' => $this->post, 'comment_approved' => '1']);
+		$this->enable();
+
+		$count = wp_count_comments();
+
+		$this->assertSame([0, 0, 0], [$count->approved, $count->total_comments, $count->all]);
 	}
 
 	public function test_comment_blocks_render_nothing(): void {
@@ -260,6 +274,7 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 		$this->assertSame('', do_blocks('<!-- wp:latest-comments /-->'));
 		$this->assertSame('', do_blocks('<!-- wp:post-comments-form /-->'));
 		$this->assertStringContainsString('Hello', do_blocks('<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->'));
+		$this->assertStringContainsString('Theirs', do_blocks('<!-- wp:hardcore/comments --><p>Theirs</p><!-- /wp:hardcore/comments -->'), 'another plugin\'s block');
 	}
 
 	public function test_comment_blocks_are_removed_from_the_inserter(): void {
@@ -311,6 +326,17 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 		$this->assertSame(200, $this->rest('GET', $route, ['context' => 'edit'])->get_status());
 		$this->assertSame(200, $this->rest('POST', $route, ['content' => 'Done'])->get_status());
 		$this->assertSame(200, $this->rest('DELETE', $route, ['force' => true])->get_status());
+	}
+
+	public function test_authors_without_page_rights_can_write_notes(): void {
+		$this->enable();
+		$this->module->removePostTypeSupport();
+		$this->loginAs('author');
+		$own = self::factory()->post->create(['post_author' => get_current_user_id(), 'post_status' => 'draft']);
+
+		$created = $this->rest('POST', '/wp/v2/comments', ['post' => $own, 'type' => 'note', 'content' => 'Please check', 'status' => 'hold']);
+
+		$this->assertSame(201, $created->get_status(), (string) wp_json_encode($created->get_data()));
 	}
 
 	public function test_regular_comments_stay_unreachable_for_editors(): void {

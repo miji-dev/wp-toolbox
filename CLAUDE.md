@@ -23,6 +23,8 @@ WordPress plugin, PHP 8.3+, WordPress 7.1+ (latest only), single site only.
 - Tests that build their own `Settings`/`Plugin` use `IsolatesSettingsRegistration` (the real plugin is loaded by the bootstrap).
 - Tests run in random order. The WP test case restores hooks and the database, but not other globals (post types, taxonomies, widgets, settings registry, REST server): restore whatever you change in `tear_down()`.
 - PHPUnit is 9.6 because the WordPress test library doesn't support 10+ yet.
+- Mutation testing: `composer mutation` (Infection, all of `src`, about 4 minutes; one file: `composer mutation -- --filter=src/Path/File.php`; the minimum then applies to that file alone) and `npm run test:mutation` (Stryker, `utils.js`). Minimum scores: PHP 95 % (`infection.json5`), JS 98 % (`stryker.config.json`). Never lower them: kill survivors with a real assertion or by simplifying the code. Only changes without a visible effect (e.g. hook priority 10 → 11) may stay. CI runs both on pushes to main (`mutation.yml`).
+- Infection runs the tests in parallel processes: each has its own wp-content (`tests/content-dir.php`), and any output on stderr aborts its first run.
 - Settings page: Vitest for `assets/src/**/test`, Playwright in `tests/e2e` (real WordPress from `bin/e2e-site.sh`). E2E tests fail on any browser console error.
 
 ## Translations

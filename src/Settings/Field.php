@@ -198,7 +198,7 @@ final class Field {
 	 * @return array<string, mixed>
 	 */
 	public function storedSchema(): array {
-		if ($this->type === FieldType::Multi && $this->options instanceof Closure) {
+		if ($this->options instanceof Closure) {
 			return ['type' => 'array', 'items' => ['type' => 'string'], 'uniqueItems' => true];
 		}
 		return $this->schema();

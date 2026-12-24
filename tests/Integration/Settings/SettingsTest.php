@@ -76,6 +76,44 @@ final class SettingsTest extends WP_UnitTestCase {
 		$this->assertSame([], $this->settings()->strings('media', 'message'), 'not a list');
 	}
 
+	public function test_asking_whether_an_unknown_setting_is_locked_throws(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->settings()->isLocked('comments', 'nope');
+	}
+
+	public function test_a_stored_list_with_values_that_were_never_options_falls_back_to_the_default(): void {
+		update_option(Settings::OPTION, ['media' => ['roles' => ['editor', 'ghost']]]);
+
+		$this->assertSame([], $this->settings()->get('media', 'roles'));
+	}
+
+	public function test_numbered_values_of_a_list_survive_saving_something_else(): void {
+		$s = new Settings([new FakeModule('media', [
+			Field::multi('widths', ['300' => 'Small', '600' => 'Large'], [], 'Widths', 'W.', 'H.', 'Y.'),
+			Field::bool('other', false, 'Other', 'W.', 'H.', 'Y.'),
+		])]);
+		$this->assertTrue($s->update(['media' => ['widths' => ['600']]]));
+
+		$this->assertTrue($s->update(['media' => ['other' => true]]));
+
+		$this->assertSame(['600'], $s->get('media', 'widths'));
+	}
+
+	public function test_an_unknown_module_in_the_overrides_does_not_stop_the_others(): void {
+		// a list instead of module names ends up under its number
+		$s = $this->settings([0 => ['disable' => true], 'comments' => ['disable' => true]]);
+
+		$this->assertTrue($s->isLocked('comments', 'disable'));
+		$this->assertSame(['0'], $s->invalidOverrides());
+	}
+
+	public function test_a_rejected_line_break_names_the_setting(): void {
+		$result = $this->settings()->update(['media' => ['bg' => "#123456\n"]]);
+
+		$this->assertWPError($result);
+		$this->assertStringContainsString('wptb_settings[media][bg]', $result->get_error_message());
+	}
+
 	public function test_unknown_setting_throws(): void {
 		$this->expectException(\InvalidArgumentException::class);
 		$this->settings()->get('comments', 'nope');

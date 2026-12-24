@@ -97,6 +97,34 @@ final class ElementorModuleTest extends WP_UnitTestCase {
 		$this->assertSame($actions, apply_filters('post_row_actions', $actions, get_post($this->built)));
 	}
 
+	public function test_post_lists_offer_the_wordpress_editor_too(): void {
+		$this->enable();
+		$post = self::factory()->post->create();
+		update_post_meta($post, '_elementor_edit_mode', 'builder');
+
+		$actions = apply_filters('post_row_actions', ['edit_with_elementor' => 'y'], get_post($post));
+
+		$this->assertArrayNotHasKey('edit_with_elementor', $actions);
+		$this->assertStringContainsString('WordPress editor', $actions['edit']);
+	}
+
+	public function test_unexpected_values_from_other_plugins_are_passed_through(): void {
+		$this->enable();
+
+		$this->assertNull(apply_filters('post_row_actions', null, get_post($this->built)));
+		$this->assertSame(['edit' => 'x'], apply_filters('post_row_actions', ['edit' => 'x'], null));
+		set_current_screen('edit-page');
+		$this->assertNull(apply_filters('get_edit_post_link', null, $this->built, 'raw'), 'a removed link is not brought back');
+	}
+
+	public function test_edit_links_are_unchanged_before_wordpress_knows_the_screen(): void {
+		require_once ABSPATH . 'wp-admin/includes/screen.php';
+		$this->enable();
+		unset($GLOBALS['current_screen']);
+
+		$this->assertStringContainsString('action=edit', (string) get_edit_post_link($this->built));
+	}
+
 	// --- toolbar -------------------------------------------------------------------------------------------
 
 	public function test_toolbar_edit_link_opens_elementor_on_the_website(): void {
@@ -122,5 +150,29 @@ final class ElementorModuleTest extends WP_UnitTestCase {
 		$this->module->toolbarEditLink($bar);
 
 		$this->assertSame('x', $bar->get_node('edit')?->href);
+	}
+
+	public function test_toolbar_is_left_alone_in_the_admin(): void {
+		require_once ABSPATH . WPINC . '/class-wp-admin-bar.php';
+		$this->enable();
+		$this->go_to(get_permalink($this->built));
+		set_current_screen('edit-page');
+		$bar = new WP_Admin_Bar();
+		$bar->add_node(['id' => 'edit', 'title' => 'Edit Page', 'href' => 'x']);
+
+		$this->module->toolbarEditLink($bar);
+
+		$this->assertSame('x', $bar->get_node('edit')?->href);
+	}
+
+	public function test_no_edit_link_is_added_where_the_toolbar_has_none(): void {
+		require_once ABSPATH . WPINC . '/class-wp-admin-bar.php';
+		$this->enable();
+		$this->go_to(get_permalink($this->built));
+		$bar = new WP_Admin_Bar();
+
+		$this->module->toolbarEditLink($bar);
+
+		$this->assertNull($bar->get_node('edit'));
 	}
 }

@@ -161,7 +161,7 @@ final class SecurityModuleTest extends WP_UnitTestCase {
 
 		$this->assertFalse(apply_filters('xmlrpc_enabled', true));
 		$this->assertSame([], apply_filters('xmlrpc_methods', ['system.multicall' => 'x', 'pingback.ping' => 'y', 'demo.sayHello' => 'z']));
-		$this->assertSame(['Content-Type' => 'text/html'], apply_filters('wp_headers', ['X-Pingback' => 'x', 'Content-Type' => 'text/html']));
+		$this->assertSame(['Content-Type' => 'text/html', 'Vary' => 'Cookie'], apply_filters('wp_headers', ['X-Pingback' => 'x', 'Content-Type' => 'text/html', 'Vary' => 'Cookie']));
 		$this->assertSame(1, has_action('init', [$this->module, 'blockXmlrpcRequest']), 'xmlrpc.php requests are answered with 403 right after boot (init 0)');
 	}
 

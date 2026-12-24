@@ -113,7 +113,7 @@ final class BlogModule implements Module {
 	public function register(Settings $settings): void {
 		$this->posts = $settings->get('blog', 'disable_posts') === true;
 		$this->taxonomies = $settings->strings('blog', 'remove_taxonomies');
-		$this->archives = array_values(array_unique([...$settings->strings('blog', 'remove_archives'), ...$this->taxonomies]));
+		$this->archives = [...$settings->strings('blog', 'remove_archives'), ...$this->taxonomies];
 		$this->archiveResponse = $settings->get('blog', 'archive_response') === 'home' ? 'home' : '404';
 		$this->feeds = $settings->get('blog', 'disable_feeds') === true;
 
@@ -123,7 +123,7 @@ final class BlogModule implements Module {
 			add_action('template_redirect', [$this, 'handleAttachmentPages'], 11);
 		}
 
-		if (!$this->posts && !$this->taxonomies && !$this->archives && !$this->feeds) {
+		if (!$this->posts && !$this->archives && !$this->feeds) {
 			return;
 		}
 
@@ -181,13 +181,12 @@ final class BlogModule implements Module {
 			return;
 		}
 
+		// NotFound::send() clears the query flags, so none of the later checks matches after it
 		if ($this->posts && (is_singular('post') || (is_home() && !is_front_page()) || is_post_type_archive('post') || self::listsOnlyPosts())) {
 			NotFound::send();
-			return;
 		}
 		if ($this->feeds && is_feed()) {
 			NotFound::send();
-			return;
 		}
 		if ($this->isRemovedArchive()) {
 			if ($this->archiveResponse === 'home') {
@@ -267,20 +266,15 @@ final class BlogModule implements Module {
 	}
 
 	private function isRemovedArchive(): bool {
-		foreach ($this->archives as $archive) {
-			$match = match ($archive) {
-				'author' => is_author(),
-				'date' => is_date(),
-				'category' => is_category(),
-				'post_tag' => is_tag(),
-				'post_format' => is_tax('post_format'),
-				default => false,
-			};
-			if ($match) {
-				return true;
-			}
-		}
-		return false;
+		// one request can be several archives at once, e.g. ?author=1&m=2026
+		$current = array_filter([
+			'author' => is_author(),
+			'date' => is_date(),
+			'category' => is_category(),
+			'post_tag' => is_tag(),
+			'post_format' => is_tax('post_format'),
+		]);
+		return array_intersect($this->archives, array_keys($current)) !== [];
 	}
 
 	private function blocks(): HiddenBlocks {

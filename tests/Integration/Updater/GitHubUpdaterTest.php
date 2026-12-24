@@ -136,6 +136,75 @@ final class GitHubUpdaterTest extends WP_UnitTestCase {
 		$this->assertFalse(apply_filters('plugins_api', false, 'plugin_information', (object) ['slug' => 'akismet']));
 	}
 
+	public function test_requirements_from_the_release_notes_are_passed_to_wordpress(): void {
+		$this->response = [200, (string) wp_json_encode(ReleaseTest::apiRelease(['body' => "Requires PHP: 8.4\nRequires at least: 7.2"]))];
+
+		$update = $this->check();
+
+		$this->assertSame('8.4', $update['requires_php']);
+		$this->assertSame('7.2', $update['requires']);
+	}
+
+	public function test_details_popup_describes_the_release(): void {
+		$this->response = [200, (string) wp_json_encode(ReleaseTest::apiRelease(['body' => "Requires PHP: 8.4\nRequires at least: 7.2"]))];
+
+		$info = apply_filters('plugins_api', false, 'plugin_information', (object) ['slug' => 'wp-toolbox']);
+
+		$this->assertSame('wp toolbox', $info->name);
+		$this->assertSame('wp-toolbox', $info->slug);
+		$this->assertSame('https://github.com/miji-dev/wp-toolbox', $info->homepage);
+		$this->assertSame('8.4', $info->requires_php);
+		$this->assertSame('7.2', $info->requires);
+		$this->assertSame('2026-10-01T12:00:00Z', $info->last_updated);
+		$this->assertSame(self::PACKAGE, $info->download_link);
+	}
+
+	public function test_other_plugin_api_requests_are_left_alone(): void {
+		$this->assertFalse(apply_filters('plugins_api', false, 'query_plugins', (object) ['slug' => 'wp-toolbox']));
+		$this->assertFalse(apply_filters('plugins_api', false, 'plugin_information', ['slug' => 'wp-toolbox']));
+		$this->assertSame([], $this->requested);
+	}
+
+	public function test_an_error_status_is_not_trusted_even_with_release_data(): void {
+		$this->response = [500, (string) wp_json_encode(ReleaseTest::apiRelease())];
+
+		$this->assertFalse($this->check());
+	}
+
+	public function test_asks_github_for_its_json_format(): void {
+		$headers = [];
+		add_filter('pre_http_request', static function ($pre, $args) use (&$headers) {
+			$headers = $args['headers'];
+			return $pre;
+		}, 20, 2);
+
+		$this->check();
+
+		$this->assertSame('application/vnd.github+json', $headers['Accept'] ?? null);
+	}
+
+	public function test_asks_github_again_after_an_update_was_installed(): void {
+		// core's own reactions to this action would contact wordpress.org
+		remove_all_actions('upgrader_process_complete');
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		$this->updater->register();
+		$this->check();
+
+		do_action('upgrader_process_complete', new \WP_Upgrader(), []);
+		$this->check();
+
+		$this->assertCount(2, $this->requested);
+	}
+
+	public function test_the_beta_channel_does_not_reuse_the_stable_result(): void {
+		$this->check();
+		$this->response = [200, (string) wp_json_encode([ReleaseTest::apiRelease()])];
+
+		(new GitHubUpdater(self::FILE, 'miji-dev/wp-toolbox', beta: true))->check(false, [], self::FILE);
+
+		$this->assertCount(2, $this->requested);
+	}
+
 	private const PACKAGE = 'https://github.com/miji-dev/wp-toolbox/releases/download/v4.1.0/wp-toolbox.zip';
 
 	/** @var list<string> files the faked download was written to */
@@ -206,6 +275,30 @@ final class GitHubUpdaterTest extends WP_UnitTestCase {
 
 		$this->assertWPError($result);
 		$this->assertSame('download_failed', $result->get_error_code());
+	}
+
+	public function test_the_download_is_announced_on_the_update_screen(): void {
+		$this->offerDownload('the zip', hash('sha256', 'the zip'));
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		$skin = new \Automatic_Upgrader_Skin();
+		$upgrader = new \Plugin_Upgrader($skin);
+		$upgrader->init();
+		$upgrader->upgrade_strings();
+
+		$file = $upgrader->download_package(self::PACKAGE);
+
+		$this->assertStringContainsString(self::PACKAGE, implode("\n", $skin->get_upgrade_messages()));
+		wp_delete_file($file);
+	}
+
+	public function test_unexpected_arguments_from_other_code_are_passed_on(): void {
+		$this->offerDownload('the zip', hash('sha256', 'the zip'));
+
+		$this->assertFalse(apply_filters('upgrader_pre_download', false, null, new \WP_Upgrader(), []));
+		$this->assertFalse(apply_filters('upgrader_pre_download', false, self::PACKAGE, null, []));
+		set_site_transient('update_plugins', new \stdClass());
+		$this->assertFalse(apply_filters('upgrader_pre_download', false, self::PACKAGE, new \WP_Upgrader(), []));
+		$this->assertSame([], $this->downloaded);
 	}
 
 	public function test_without_a_checksum_wordpress_downloads_as_usual(): void {

@@ -52,6 +52,8 @@ final class AdminModuleTest extends WP_UnitTestCase {
 		$this->assertNotNull($bar->get_node('wp-logo'));
 		$this->assertSame(6 * MONTH_IN_SECONDS, apply_filters('admin_email_check_interval', 6 * MONTH_IN_SECONDS));
 		$this->assertTrue(apply_filters('auto_core_update_send_email', true, 'success', null, null));
+		$this->assertTrue(apply_filters('auto_plugin_update_send_email', true, self::updateResults(['a' => true])));
+		$this->assertTrue(apply_filters('auto_theme_update_send_email', true, self::updateResults(['a' => true])));
 	}
 
 	// --- admin bar ------------------------------------------------------------------------------------
@@ -76,6 +78,29 @@ final class AdminModuleTest extends WP_UnitTestCase {
 
 	// --- notices -----------------------------------------------------------------------------------------
 
+
+	/**
+	 * @dataProvider noticeSetting
+	 */
+	public function test_notices_are_removed_when_the_admin_loads_only_if_switched_on(bool $on): void {
+		remove_all_actions('admin_init'); // core's own callbacks send HTTP headers
+		$this->enable(['hide_update_notices_for_non_admins' => $on]);
+		add_action('admin_notices', 'update_nag', 3);
+		add_action('admin_notices', 'maintenance_nag', 10);
+		wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
+
+		do_action('admin_init');
+
+		$this->assertSame($on ? false : 3, has_action('admin_notices', 'update_nag'));
+		$this->assertSame($on ? false : 10, has_action('admin_notices', 'maintenance_nag'));
+	}
+
+	/**
+	 * @return array<string, array{bool}>
+	 */
+	public static function noticeSetting(): array {
+		return ['on' => [true], 'off' => [false]];
+	}
 
 	public function test_update_notices_are_hidden_from_non_admins_only(): void {
 		$this->enable(['hide_update_notices_for_non_admins' => true]);
@@ -126,5 +151,21 @@ final class AdminModuleTest extends WP_UnitTestCase {
 		$this->enable(['disable_update_emails' => ['plugins']]);
 
 		$this->assertFalse(apply_filters('auto_plugin_update_send_email', false, self::updateResults(['a' => false])));
+	}
+
+	public function test_update_emails_are_kept_when_success_cannot_be_confirmed(): void {
+		$this->enable(['disable_update_emails' => ['plugins']]);
+		$good = (object) ['result' => true];
+
+		foreach ([
+			'no list' => null,
+			'not a result object' => [$good, 'broken'],
+			'an array instead of an object' => [['result' => true]],
+			'no result' => [$good, (object) ['name' => 'x']],
+			'empty result' => [(object) ['result' => null]],
+			'merely truthy result' => [(object) ['result' => 1]],
+		] as $case => $results) {
+			$this->assertTrue(apply_filters('auto_plugin_update_send_email', true, $results), $case);
+		}
 	}
 }

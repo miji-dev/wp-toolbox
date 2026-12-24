@@ -34,9 +34,8 @@ final class FilenameCleaner {
 
 		$name = remove_accents(self::transliterate($name));
 		$name = strtolower($name);
-		$name = (string) preg_replace('/[^a-z0-9._-]+/', '-', $name);
-		$name = (string) preg_replace('/-{2,}/', '-', $name);
-		$name = (string) preg_replace('/-*\.-*/', '.', $name);
+		// "-" is left out of the allowed characters on purpose: that also collapses runs of dashes
+		$name = (string) preg_replace(['/[^a-z0-9._]+/', '/-*\.-*/'], ['-', '.'], $name);
 		// keep a trailing "_": core's guard against double extensions ("shell.php_.jpg") relies on it
 		$name = rtrim(ltrim($name, '-._'), '-.');
 

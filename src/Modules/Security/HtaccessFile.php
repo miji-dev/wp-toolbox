@@ -93,7 +93,10 @@ final class HtaccessFile {
 		}
 
 		$file = $this->file();
-		$content = is_file($file) ? (string) file_get_contents($file) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file next to WordPress
+		$content = is_file($file) ? self::read($file) : '';
+		if ($content === null) {
+			return;
+		}
 		$current = preg_match(self::pattern(), $content, $m) ? $m[0] : null;
 		$block = self::block($rules);
 		if ($current !== null && self::normalize($current) === $block) {
@@ -113,11 +116,22 @@ final class HtaccessFile {
 		if (!is_file($file)) {
 			return;
 		}
-		$content = (string) file_get_contents($file); // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file next to WordPress
+		$content = self::read($file);
+		if ($content === null) {
+			return;
+		}
 		$cleaned = preg_replace(self::pattern(), '', $content, -1, $count);
 		if ($count > 0 && is_string($cleaned)) {
 			$this->replace($file, $cleaned);
 		}
+	}
+
+	/**
+	 * Null when the file can't be read: it must then be left alone, not treated as empty and overwritten.
+	 */
+	private static function read(string $file): ?string {
+		$content = is_readable($file) ? file_get_contents($file) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file next to WordPress
+		return $content === false ? null : $content;
 	}
 
 	/**

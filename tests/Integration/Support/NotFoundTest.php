@@ -18,6 +18,26 @@ final class NotFoundTest extends WP_UnitTestCase {
 		$this->assertFalse(is_comment_feed());
 	}
 
+	public function test_the_404_has_the_status_and_no_posts_to_show(): void {
+		self::factory()->post->create();
+		$this->go_to(home_url('/'));
+		$status = null;
+		add_filter('status_header', static function (string $header, int $code) use (&$status): string {
+			$status = $code;
+			return $header;
+		}, 10, 2);
+
+		NotFound::send();
+
+		global $wp_query;
+		$this->assertSame(404, $status);
+		$this->assertFalse(have_posts());
+		$this->assertSame([], $wp_query->posts);
+		$this->assertSame(0, $wp_query->post_count);
+		$this->assertSame(0, $wp_query->found_posts);
+		$this->assertNull($wp_query->post);
+	}
+
 	public function test_wordpress_does_not_redirect_the_404_elsewhere(): void {
 		// redirect_canonical (template_redirect 10) would otherwise "guess" a URL for the 404 and 301 there,
 		// e.g. /some-page/embed/ -> /some-page/

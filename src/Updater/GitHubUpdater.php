@@ -14,8 +14,8 @@ use WP_Upgrader;
  * update_plugins_github.com filter instead. WordPress compares versions and installs the package itself.
  */
 final class GitHubUpdater {
+	/** Also for failures, so that an unreachable or rate limited GitHub isn't asked on every check. */
 	private const CACHE_TTL = HOUR_IN_SECONDS;
-	private const FAILURE_TTL = HOUR_IN_SECONDS;
 	private const DOWNLOAD_TIMEOUT = 300;
 
 	public function __construct(
@@ -91,8 +91,8 @@ final class GitHubUpdater {
 
 	private function offeredChecksum(string $package): ?string {
 		$updates = get_site_transient('update_plugins');
-		$offers = is_object($updates) && isset($updates->response) && is_array($updates->response) ? $updates->response : [];
-		$offer = $offers[$this->pluginFile] ?? null;
+		$offers = is_object($updates) ? ($updates->response ?? null) : null;
+		$offer = is_array($offers) ? ($offers[$this->pluginFile] ?? null) : null;
 
 		return is_object($offer) && ($offer->package ?? null) === $package && is_string($offer->sha256 ?? null) ? $offer->sha256 : null;
 	}
@@ -134,14 +134,14 @@ final class GitHubUpdater {
 		delete_site_transient($this->cacheKey());
 	}
 
-	public function latest(): ?Release {
+	private function latest(): ?Release {
 		$cached = get_site_transient($this->cacheKey());
 		if (is_array($cached) && array_key_exists('release', $cached)) {
 			return is_array($cached['release']) ? Release::fromArray($cached['release']) : null;
 		}
 
 		$release = $this->fetch();
-		set_site_transient($this->cacheKey(), ['release' => $release?->toArray()], $release ? self::CACHE_TTL : self::FAILURE_TTL);
+		set_site_transient($this->cacheKey(), ['release' => $release?->toArray()], self::CACHE_TTL);
 
 		return $release;
 	}

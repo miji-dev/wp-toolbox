@@ -107,9 +107,30 @@ final class FieldTest extends TestCase {
 		], $field->toArray()['options']);
 	}
 
-	public function test_keys_are_restricted_to_snake_case(): void {
+	/**
+	 * @dataProvider badKeys
+	 */
+	public function test_keys_are_restricted_to_snake_case(string $key): void {
 		$this->expectException(InvalidArgumentException::class);
-		Field::bool('Bad-Key', false, 'L', 'What.', 'How.', 'Why.');
+		Field::bool($key, false, 'L', 'What.', 'How.', 'Why.');
+	}
+
+	/**
+	 * @return list<array{string}>
+	 */
+	public static function badKeys(): array {
+		return [['Bad-Key'], ['bad-key'], ['bad key'], ['badKey'], ['1st'], ['']];
+	}
+
+	public function test_every_field_needs_a_label(): void {
+		$this->expectException(InvalidArgumentException::class);
+		Field::bool('x', false, ' ', 'What.', 'How.', 'Why.');
+	}
+
+	public function test_numeric_option_values_reach_the_settings_page_as_text(): void {
+		$field = Field::choice('code', ['404' => Field::option('Not found', 'The 404 page.'), '301' => 'Redirect'], '404', 'Code', 'What.', 'How.', 'Why.');
+
+		$this->assertSame(['404', '301'], array_column($field->toArray()['options'], 'value'));
 	}
 
 	/**

@@ -31,7 +31,7 @@ final class MigrationNotice {
 		if (!empty($notice['analytics'])) {
 			$items[] = esc_html__('Google Analytics and the cookie banner are no longer part of wp toolbox: tracking has stopped and the banner is gone. Use a consent management tool (CMP) with Google Tag Manager or Consent Mode instead.', 'wptb');
 		}
-		$pages = is_array($notice['pages'] ?? null) ? array_values(array_filter($notice['pages'], 'is_int')) : [];
+		$pages = is_array($notice['pages'] ?? null) ? array_filter($notice['pages'], 'is_int') : [];
 		if ($pages) {
 			$links = [];
 			foreach (array_slice($pages, 0, self::MAX_PAGES) as $id) {

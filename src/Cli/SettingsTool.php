@@ -156,7 +156,7 @@ final class SettingsTool {
 					}
 					$items[] = $item;
 				}
-				$options = array_map(static fn (int|string $option): string => (string) $option, array_keys($field->options()));
+				$options = array_keys($field->options());
 				$unknown = array_diff($items, $options);
 				if ($unknown) {
 					throw new InvalidArgumentException(sprintf('%s: "%s" is not an option. Options: %s.', $setting, implode('", "', $unknown), implode(', ', $options)));
@@ -204,15 +204,11 @@ final class SettingsTool {
 		if ($values === null) {
 			throw new InvalidArgumentException("Unknown module \"$module\". See `wp toolbox settings list`.");
 		}
-		return array_map(static fn (string $key): array => [$module, $key], array_map('strval', array_keys($values)));
+		return array_map(static fn (string $key): array => [$module, $key], array_keys($values));
 	}
 
 	private static function format(mixed $value): string {
-		return match (true) {
-			is_bool($value) => $value ? 'true' : 'false',
-			is_array($value) => (string) wp_json_encode($value),
-			is_scalar($value) => (string) $value,
-			default => '',
-		};
+		// switches, numbers and lists read like their JSON; text is shown without quotes
+		return is_string($value) ? $value : (string) wp_json_encode($value);
 	}
 }

@@ -115,6 +115,7 @@ final class HeadModuleTest extends WP_UnitTestCase {
 
 	public function test_others_can_no_longer_embed_the_site(): void {
 		$post = self::factory()->post->create();
+		remove_all_actions('template_redirect');
 		$this->enable(['disable_embeds' => true]);
 
 		$this->assertFalse(has_action('wp_head', 'wp_oembed_add_discovery_links'));
@@ -125,7 +126,7 @@ final class HeadModuleTest extends WP_UnitTestCase {
 
 		$this->go_to(get_post_embed_url($post));
 		$this->assertTrue(is_embed());
-		$this->module->blockEmbedPages();
+		do_action('template_redirect');
 		$this->assertTrue(is_404());
 	}
 
