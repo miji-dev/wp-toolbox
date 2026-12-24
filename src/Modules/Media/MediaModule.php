@@ -34,8 +34,8 @@ final class MediaModule implements Module {
 				'clean_filenames',
 				true,
 				__('Clean up file names on upload', 'wptb'),
-				what: __('Uploaded files get simple, web-safe names: lowercase, umlauts and accents written out, spaces and special characters replaced by dashes. "Größe Übersicht (1).JPG" becomes "groesse-uebersicht-1.jpg". Files already in the media library are not renamed.', 'wptb'),
-				how: __('Writes out umlauts and accents (ä → ae, ß → ss, é → e) in the original file name, runs WordPress\' own file name cleanup on the result (which keeps its safety measures, e.g. for "file.php.jpg"), then lowercases it and replaces everything except letters, digits, dots and dashes.', 'wptb'),
+				what: __('Uploaded files get simple, web-safe names: lowercase, umlauts and accents written out, spaces and special characters replaced by dashes. "Größe Übersicht (1).JPG" becomes "groesse-uebersicht-1.jpg". Names in other scripts are written in Latin letters: "Отчёт.pdf" becomes "otchet.pdf". Files already in the media library are not renamed.', 'wptb'),
+				how: __('Writes out umlauts and accents (ä → ae, ß → ss, é → e) and transliterates other scripts such as Cyrillic, Greek or Japanese in the original file name, runs WordPress\' own file name cleanup on the result (which keeps its safety measures, e.g. for "file.php.jpg"), then lowercases it and replaces everything except letters, digits, dots and dashes. Transliterating needs PHP\'s intl extension, which most servers have; without it, a name with no Latin letters or digits becomes "file".', 'wptb'),
 				why: __('Names with umlauts, spaces or special characters break links, cause encoding problems when a site moves, and look bad in URLs. WordPress on its own turns "Größe" into "Grose".', 'wptb'),
 			),
 			Field::multi(
@@ -81,13 +81,13 @@ final class MediaModule implements Module {
 		if ($this->inCoreSanitizer) {
 			return $filename;
 		}
-		if (is_string($raw) && $raw !== '') {
-			$this->inCoreSanitizer = true;
-			try {
-				$filename = sanitize_file_name(FilenameCleaner::transliterate($raw));
-			} finally {
-				$this->inCoreSanitizer = false;
-			}
+		// other plugins apply the filter without the raw name
+		$original = is_string($raw) && $raw !== '' ? $raw : $filename;
+		$this->inCoreSanitizer = true;
+		try {
+			$filename = sanitize_file_name(FilenameCleaner::transliterate($original));
+		} finally {
+			$this->inCoreSanitizer = false;
 		}
 		return FilenameCleaner::clean($filename);
 	}

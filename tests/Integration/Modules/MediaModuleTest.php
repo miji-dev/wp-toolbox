@@ -55,6 +55,7 @@ final class MediaModuleTest extends WP_UnitTestCase {
 
 		// WordPress' own result: the case and the plain "o"/"U" stay
 		$this->assertSame('Grose-Ubersicht.JPG', sanitize_file_name('Größe Übersicht.JPG'));
+		$this->assertSame('Отчёт.pdf', sanitize_file_name('Отчёт.pdf'));
 		$this->assertFalse(has_filter('intermediate_image_sizes_advanced'));
 	}
 
@@ -101,6 +102,31 @@ final class MediaModuleTest extends WP_UnitTestCase {
 		$this->enable(['clean_filenames' => true]);
 
 		$this->assertSame('shell.php_.jpg', sanitize_file_name('Shell.php.jpg'));
+	}
+
+	public function test_names_in_other_scripts_stay_recognizable(): void {
+		if (!class_exists(\Transliterator::class)) {
+			$this->markTestSkipped('intl extension not available');
+		}
+		wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+		$this->enable(['clean_filenames' => true]);
+
+		$this->assertSame('otchet-za-iyun.pdf', sanitize_file_name('Отчёт за июнь.pdf'));
+		$this->assertSame('otchet.pdf', apply_filters('sanitize_file_name', 'Отчёт.pdf'));
+
+		$result = $this->upload('Москва.PNG', (string) file_get_contents(DIR_TESTDATA . '/images/test-image.png'));
+		$this->assertSame('moskva.png', basename($result['file']));
+	}
+
+	public function test_transliteration_does_not_bypass_the_double_extension_guard(): void {
+		// next to another script, full-width letters are transliterated too and become a plain "php"
+		$this->enable(['clean_filenames' => true]);
+
+		$this->assertSame('otchet.php_.jpg', sanitize_file_name('отчёт.ｐｈｐ.jpg'));
+		$this->assertSame('otchet.php_.jpg', apply_filters('sanitize_file_name', 'отчёт.ｐｈｐ.jpg'));
+		foreach (['отчёт.ｐｈｐ', 'отчёт.ｐｈｐ.', 'отчёт.ｐｈｐ.jpg '] as $name) {
+			$this->assertStringNotContainsString('.php', sanitize_file_name($name));
+		}
 	}
 
 	public function test_svgs_are_not_allowed_by_this_plugin(): void {
