@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Miji\Toolbox\Modules\Media;
 
-use Normalizer;
-
 /**
  * Turns upload file names into lowercase ASCII slugs: "Größe Übersicht (1).JPG" -> "groesse-uebersicht-1.jpg".
  */
@@ -20,8 +18,8 @@ final class FilenameCleaner {
 	 */
 	public static function transliterate(string $text): string {
 		// macOS sends decomposed characters ("o" + combining diaeresis); compose them so the map matches
-		if (class_exists(Normalizer::class)) {
-			$text = Normalizer::normalize($text, Normalizer::FORM_C) ?: $text;
+		if (function_exists('normalizer_normalize')) {
+			$text = normalizer_normalize($text) ?: $text;
 		}
 		return strtr($text, self::MAP);
 	}
