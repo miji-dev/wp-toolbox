@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T15:49:16+00:00\n"
+"POT-Creation-Date: 2026-12-24T15:58:19+00:00\n"
 "Project-Id-Version: wp toolbox 4.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
 "X-Domain: wptb\n"
@@ -1039,122 +1039,164 @@ msgstr ""
 msgid "If the theme or a plugin asks for a size that doesn't exist, WordPress uses the next larger one. Only disable sizes you know are unused."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:44
+#: src/Modules/Security/SecurityModule.php:45
 #: src/Modules/Security/ServerRulesCheck.php:38
 msgid "Security"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:48
+#: src/Modules/Security/SecurityModule.php:49
 msgid "Closes doors WordPress leaves open by default. Login protection (login errors, brute force) is best left to Wordfence, which does it by default."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:56
+#: src/Modules/Security/SecurityModule.php:57
 msgid "Disable XML-RPC"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:57
+#: src/Modules/Security/SecurityModule.php:58
 msgid "Switches off the old XML-RPC interface (xmlrpc.php) completely."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:58
+#: src/Modules/Security/SecurityModule.php:59
 msgid "Answers every request to xmlrpc.php with 403 \"forbidden\" right after WordPress has loaded, disables all XML-RPC methods, and removes the X-Pingback header that advertises the interface."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:59
+#: src/Modules/Security/SecurityModule.php:60
 msgid "XML-RPC predates the REST API and is hardly used anymore, but it is a favourite target: attackers use it to try hundreds of passwords in a single request and to misuse sites for attacks on others."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:60
+#: src/Modules/Security/SecurityModule.php:61
 msgid "Tools that still use XML-RPC stop working with this site, e.g. Jetpack and some older publishing apps."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:65
+#: src/Modules/Security/SecurityModule.php:66
 msgid "Disable the theme and plugin file editor"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:66
+#: src/Modules/Security/SecurityModule.php:67
 msgid "Removes the code editors under Appearance → Theme File Editor and Tools → Plugin File Editor for everyone, including administrators. Installing and updating plugins and themes keeps working."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:67
+#: src/Modules/Security/SecurityModule.php:68
 msgid "Denies the edit_themes, edit_plugins and edit_files capabilities to all users, which is what WordPress' DISALLOW_FILE_EDIT constant does, but switchable."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:68
+#: src/Modules/Security/SecurityModule.php:69
 msgid "Anyone who gets into an admin account could use the editor to run their own code on the server. Editing live code is also an easy way to break a site."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:69
+#: src/Modules/Security/SecurityModule.php:70
 msgid "Changes to a child theme (e.g. Hello Elementor's functions.php) have to be made via FTP or a deployment instead."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:74
-#: src/Modules/Security/ServerRulesCheck.php:103
+#: src/Modules/Security/SecurityModule.php:75
+#: src/Modules/Security/ServerRulesCheck.php:106
 msgid "Send security headers"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:75
+#: src/Modules/Security/SecurityModule.php:76
 msgid "Tells browsers to be stricter with your site: other sites may not show your pages in a frame, file types are not guessed, and only your domain (not the full address) is passed on when visitors follow a link to another site. The header that reveals the PHP version is removed."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:76
+#: src/Modules/Security/SecurityModule.php:77
 msgid "Sends X-Frame-Options: SAMEORIGIN, X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin, and removes X-Powered-By. On Apache and LiteSpeed servers the same rules are also written to .htaccess (in a block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin), so they also reach pages served from a page cache like WP-Optimize, and static files."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:77
+#: src/Modules/Security/SecurityModule.php:78
 msgid "These headers protect visitors against clickjacking (your page invisibly framed by another site) and content sniffing attacks, and give other sites less information about your visitors."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:78
+#: src/Modules/Security/SecurityModule.php:79
 msgid "Other websites can no longer show your pages in an iframe, except for WordPress' own preview cards of your posts (embeds); the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:83
-msgid "Hide login names from visitors"
-msgstr ""
-
 #: src/Modules/Security/SecurityModule.php:84
-msgid "Visitors who are not logged in can no longer look up the site's users and their login names. Logged-in users, the block editor and the Elementor editor see the users as before."
+#: src/Modules/Security/ServerRulesCheck.php:107
+msgid "Block camera, microphone and location"
 msgstr ""
 
 #: src/Modules/Security/SecurityModule.php:85
-msgid "Answers the REST API's user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 \"not logged in\" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), leaves the users out of the XML sitemap, and answers example.com/?author=1 with \"not found\" instead of redirecting to the author archive, whose address contains the login name. The author archives themselves are removed under Blog features → Remove archive pages."
+msgid "Browsers no longer let your pages use the camera, the microphone or the location of visitors, and don't even ask for permission."
 msgstr ""
 
 #: src/Modules/Security/SecurityModule.php:86
-msgid "Out of the box, anyone can fetch the list of everyone who has published something, with their login names. That gives attackers half of every login, which they then try with common passwords."
+msgid "Sends Permissions-Policy: camera=(), geolocation=(), microphone=(). On Apache and LiteSpeed servers the rule is also written to .htaccess, like the other security headers."
 msgstr ""
 
 #: src/Modules/Security/SecurityModule.php:87
-msgid "Apps and services that read the user list without logging in (rare) no longer see it."
+msgid "Hardly any website needs these. If a harmful script gets into a page, e.g. through a plugin or an embedded service, it can't get at them either."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:92
-#: src/Modules/Security/ServerRulesCheck.php:109
-msgid "Block readme.html and license.txt"
+#: src/Modules/Security/SecurityModule.php:88
+msgid "Leave this off if your site has a map or store finder that shows visitors where they are, or embeds video calls or voice recordings: these stop working. The value replaces a Permissions-Policy header set by the server or other plugins."
 msgstr ""
 
 #: src/Modules/Security/SecurityModule.php:93
-msgid "The files readme.html (in German installations also liesmich.html) and license.txt in the WordPress folder answer \"not found\". They help attackers find out which WordPress version the site runs and pick known weaknesses."
+#: src/Modules/Security/ServerRulesCheck.php:108
+msgid "Always use HTTPS (HSTS)"
 msgstr ""
 
 #: src/Modules/Security/SecurityModule.php:94
-msgid "Writes a rewrite rule to .htaccess (in the block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration (Tools → Site Health shows it)."
+msgid "Browsers that have visited your site once open it only with HTTPS from then on, for one year after the last visit, even if someone types or links to the http:// address."
 msgstr ""
 
 #: src/Modules/Security/SecurityModule.php:95
+msgid "Sends Strict-Transport-Security: max-age=31536000 on HTTPS requests, but only if the site address under Settings → General starts with https://. Subdomains are not included. On Apache and LiteSpeed servers the rule is also written to .htaccess, like the other security headers."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:96
+msgid "Without it, the first request often still goes out unencrypted before the site redirects to HTTPS. In an open Wi-Fi network, for example, an attacker can intercept that moment."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:97
+msgid "Only switch this on if HTTPS works permanently. If the certificate expires or you go back to http://, returning visitors can no longer open the site and can't skip the browser's warning. Switching this off doesn't help them: browsers remember it for up to one year."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:102
+msgid "Hide login names from visitors"
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:103
+msgid "Visitors who are not logged in can no longer look up the site's users and their login names. Logged-in users, the block editor and the Elementor editor see the users as before."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:104
+msgid "Answers the REST API's user routes (/wp-json/wp/v2/users and /wp-json/wp/v2/users/<id>) with 401 \"not logged in\" for visitors, names the site instead of the author in embeds of your posts on other sites (oEmbed), leaves the users out of the XML sitemap, and answers example.com/?author=1 with \"not found\" instead of redirecting to the author archive, whose address contains the login name. The author archives themselves are removed under Blog features → Remove archive pages."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:105
+msgid "Out of the box, anyone can fetch the list of everyone who has published something, with their login names. That gives attackers half of every login, which they then try with common passwords."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:106
+msgid "Apps and services that read the user list without logging in (rare) no longer see it."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:111
+#: src/Modules/Security/ServerRulesCheck.php:117
+msgid "Block readme.html and license.txt"
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:112
+msgid "The files readme.html (in German installations also liesmich.html) and license.txt in the WordPress folder answer \"not found\". They help attackers find out which WordPress version the site runs and pick known weaknesses."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:113
+msgid "Writes a rewrite rule to .htaccess (in the block marked \"wp-toolbox\", removed again when you switch this off or deactivate the plugin). Only works on Apache and LiteSpeed servers; on nginx the rule has to go into the server configuration (Tools → Site Health shows it)."
+msgstr ""
+
+#: src/Modules/Security/SecurityModule.php:114
 msgid "WordPress puts these files back with every update, so deleting them helps only until the next one."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:171
+#: src/Modules/Security/SecurityModule.php:192
 msgid "Server rules for the security settings"
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:187
+#: src/Modules/Security/SecurityModule.php:208
 msgid "You are not currently logged in."
 msgstr ""
 
-#: src/Modules/Security/SecurityModule.php:219
+#: src/Modules/Security/SecurityModule.php:240
 msgid "XML-RPC services are disabled on this site."
 msgstr ""
 
@@ -1170,27 +1212,27 @@ msgstr ""
 msgid "The rules of the wp toolbox plugin are in the .htaccess file."
 msgstr ""
 
-#: src/Modules/Security/ServerRulesCheck.php:104
+#: src/Modules/Security/ServerRulesCheck.php:112
 msgid "Pages from a page cache and static files are sent without these headers."
 msgstr ""
 
-#: src/Modules/Security/ServerRulesCheck.php:110
+#: src/Modules/Security/ServerRulesCheck.php:118
 msgid "The files can still be opened."
 msgstr ""
 
-#: src/Modules/Security/ServerRulesCheck.php:113
+#: src/Modules/Security/ServerRulesCheck.php:121
 msgid "These settings of the wp toolbox plugin are on, but don't work fully on this server:"
 msgstr ""
 
-#: src/Modules/Security/ServerRulesCheck.php:117
+#: src/Modules/Security/ServerRulesCheck.php:125
 msgid "The plugin could not write its rules to the .htaccess file. Make the file readable and writable for WordPress, or add these lines to it yourself:"
 msgstr ""
 
-#: src/Modules/Security/ServerRulesCheck.php:122
+#: src/Modules/Security/ServerRulesCheck.php:130
 msgid "nginx doesn't read .htaccess files. Ask your host to add these rules to the server configuration. This check can't see that configuration, so it stays here afterwards; you can then ignore it."
 msgstr ""
 
-#: src/Modules/Security/ServerRulesCheck.php:126
+#: src/Modules/Security/ServerRulesCheck.php:134
 msgid "This server doesn't read .htaccess files. Ask your host to set the headers and block the files in the server configuration."
 msgstr ""
 

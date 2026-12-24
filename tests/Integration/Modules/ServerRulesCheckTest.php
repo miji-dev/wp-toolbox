@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Miji\Toolbox\Tests\Integration\Modules;
 
 use Miji\Toolbox\Modules\Security\HtaccessFile;
+use Miji\Toolbox\Modules\Security\SecurityHeaders;
 use Miji\Toolbox\Modules\Security\SecurityModule;
 use Miji\Toolbox\Modules\Security\ServerRulesCheck;
 use Miji\Toolbox\Settings\Settings;
@@ -28,11 +29,11 @@ final class ServerRulesCheckTest extends WP_UnitTestCase {
 	}
 
 	private function check(bool $headers = true, bool $files = true, bool $apache = true, string $server = 'Apache/2.4'): ServerRulesCheck {
-		return new ServerRulesCheck(new HtaccessFile($this->file, $apache), $headers, $files, $server);
+		return new ServerRulesCheck(new HtaccessFile($this->file, $apache), new SecurityHeaders(basic: $headers), $files, $server);
 	}
 
 	public function test_good_when_the_rules_are_in_the_file(): void {
-		(new HtaccessFile($this->file, apache: true))->sync([...HtaccessFile::headerRules(), ...HtaccessFile::versionFileRules()]);
+		(new HtaccessFile($this->file, apache: true))->sync([...HtaccessFile::headerRules(new SecurityHeaders(basic: true)), ...HtaccessFile::versionFileRules()]);
 
 		$result = $this->check()->result();
 
@@ -45,7 +46,7 @@ final class ServerRulesCheckTest extends WP_UnitTestCase {
 	}
 
 	public function test_an_outdated_block_is_a_problem(): void {
-		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
+		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules(new SecurityHeaders(basic: true)));
 
 		$this->assertSame('recommended', $this->check()->result()['status']);
 	}
@@ -76,7 +77,7 @@ final class ServerRulesCheckTest extends WP_UnitTestCase {
 
 		$this->assertSame(
 			$both . '<p>nginx doesn&#039;t read .htaccess files. Ask your host to add these rules to the server configuration. This check can&#039;t see that configuration, so it stays here afterwards; you can then ignore it.</p>'
-				. '<pre><code>' . esc_html(implode("\n", ServerRulesCheck::nginxHeaderRules())) . '</code></pre>'
+				. '<pre><code>' . esc_html(implode("\n", ServerRulesCheck::nginxHeaderRules(new SecurityHeaders(basic: true)))) . '</code></pre>'
 				. '<pre><code>' . esc_html(implode("\n", ServerRulesCheck::nginxVersionFileRules())) . '</code></pre>',
 			$this->check(apache: false, server: 'NGINX/1.27')->result()['description'],
 		);
@@ -88,7 +89,7 @@ final class ServerRulesCheckTest extends WP_UnitTestCase {
 	}
 
 	public function test_an_unreadable_file_is_a_problem(): void {
-		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules());
+		(new HtaccessFile($this->file, apache: true))->sync(HtaccessFile::headerRules(new SecurityHeaders(basic: true)));
 		chmod($this->file, 0000);
 		if (is_readable($this->file)) {
 			$this->markTestSkipped('root can read every file');
@@ -104,7 +105,7 @@ final class ServerRulesCheckTest extends WP_UnitTestCase {
 	}
 
 	public function test_nginx_gets_nginx_rules_even_with_a_leftover_htaccess(): void {
-		(new HtaccessFile($this->file, apache: true))->sync([...HtaccessFile::headerRules(), ...HtaccessFile::versionFileRules()]);
+		(new HtaccessFile($this->file, apache: true))->sync([...HtaccessFile::headerRules(new SecurityHeaders(basic: true)), ...HtaccessFile::versionFileRules()]);
 
 		$result = $this->check(apache: false, server: 'nginx/1.27')->result();
 
@@ -149,7 +150,53 @@ final class ServerRulesCheckTest extends WP_UnitTestCase {
 			'fastcgi_hide_header Referrer-Policy;',
 			'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
 			'fastcgi_hide_header X-Powered-By;',
-		], ServerRulesCheck::nginxHeaderRules());
+		], ServerRulesCheck::nginxHeaderRules(new SecurityHeaders(basic: true)));
+	}
+
+	public function test_nginx_permission_rules_need_no_http_block(): void {
+		$this->assertSame([
+			'# server block',
+			'fastcgi_hide_header Permissions-Policy;',
+			'add_header Permissions-Policy "camera=(), geolocation=(), microphone=()" always;',
+		], ServerRulesCheck::nginxHeaderRules(new SecurityHeaders(permissions: true)));
+	}
+
+	public function test_nginx_hsts_rules_only_apply_to_https_directly_or_behind_a_proxy(): void {
+		$this->assertSame([
+			'# http block',
+			'map "$https $http_x_forwarded_proto" $wptb_hsts {',
+			"\tdefault \"\";",
+			"\t\"~^on |^ https$\" \"max-age=31536000\";",
+			'}',
+			'',
+			'# server block',
+			'fastcgi_hide_header Strict-Transport-Security;',
+			'add_header Strict-Transport-Security $wptb_hsts always;',
+		], ServerRulesCheck::nginxHeaderRules(new SecurityHeaders(hsts: true)));
+	}
+
+	public function test_nginx_rules_of_all_header_settings_share_the_blocks(): void {
+		$rules = ServerRulesCheck::nginxHeaderRules(new SecurityHeaders(basic: true, permissions: true, hsts: true));
+
+		$this->assertCount(1, array_keys($rules, '# http block', true));
+		$this->assertCount(1, array_keys($rules, '# server block', true));
+		$this->assertCount(2, preg_grep('/^map /', $rules));
+		$this->assertCount(5, preg_grep('/^add_header /', $rules));
+	}
+
+	public function test_every_header_setting_is_named_on_its_own(): void {
+		$effect = '</strong>: Pages from a page cache and static files are sent without these headers.</li>';
+		$items = [
+			'<li><strong>Send security headers' . $effect => new SecurityHeaders(basic: true),
+			'<li><strong>Block camera, microphone and location' . $effect => new SecurityHeaders(permissions: true),
+			'<li><strong>Always use HTTPS (HSTS)' . $effect => new SecurityHeaders(hsts: true),
+		];
+		foreach ($items as $item => $headers) {
+			$check = new ServerRulesCheck(new HtaccessFile($this->file, false), $headers, false, 'Caddy');
+			$this->assertStringStartsWith(self::INTRO . "<ul>$item</ul>", $check->result()['description']);
+		}
+		$all = new ServerRulesCheck(new HtaccessFile($this->file, false), new SecurityHeaders(true, true, true), false, 'Caddy');
+		$this->assertStringContainsString('<ul>' . implode('', array_keys($items)) . '</ul>', $all->result()['description']);
 	}
 
 	public function test_nginx_file_rule_respects_a_site_in_a_subfolder(): void {
@@ -197,7 +244,7 @@ final class ServerRulesCheckTest extends WP_UnitTestCase {
 			$this->assertSame('Server rules for the security settings', $tests['wptb_server_rules']['label']);
 			$this->assertSame('recommended', $tests['wptb_server_rules']['test']()['status']);
 
-			(new HtaccessFile($this->file, apache: true))->sync($key === 'security_headers' ? HtaccessFile::headerRules() : HtaccessFile::versionFileRules());
+			(new HtaccessFile($this->file, apache: true))->sync($key === 'security_headers' ? HtaccessFile::headerRules(new SecurityHeaders(basic: true)) : HtaccessFile::versionFileRules());
 			$this->assertSame('good', $tests['wptb_server_rules']['test']()['status']);
 		}
 	}

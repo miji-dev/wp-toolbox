@@ -15,7 +15,7 @@ final class ServerRulesCheck {
 
 	public function __construct(
 		private readonly HtaccessFile $htaccess,
-		private readonly bool $headers,
+		private readonly SecurityHeaders $headers,
 		private readonly bool $versionFiles,
 		private readonly string $server,
 	) {
@@ -46,26 +46,30 @@ final class ServerRulesCheck {
 
 	/**
 	 * nginx counterpart of HtaccessFile::headerRules(). PHP's own copy of each header is hidden, since browsers
-	 * ignore a doubled X-Frame-Options; nginx doesn't send a header with an empty value (embeds).
+	 * ignore a doubled X-Frame-Options; nginx doesn't send a header with an empty value (embeds, HSTS without HTTPS).
 	 *
 	 * @return list<string>
 	 */
-	public static function nginxHeaderRules(): array {
-		$rules = [
-			'# http block',
-			'map $request_uri $wptb_frame_options {',
-			"\tdefault \"" . HtaccessFile::HEADERS['X-Frame-Options'] . '";',
-			"\t\"~/embed/?(\\?|$)\" \"\";",
-			'}',
-			'',
-			'# server block',
-		];
-		foreach (HtaccessFile::HEADERS as $name => $value) {
+	public static function nginxHeaderRules(SecurityHeaders $headers): array {
+		$maps = [];
+		$rules = [];
+		foreach ($headers->values() as $name => $value) {
+			$sent = "\"$value\"";
+			if ($name === SecurityHeaders::FRAME_OPTIONS) {
+				$sent = '$wptb_frame_options';
+				$maps = ["map \$request_uri $sent {", "\tdefault \"$value\";", "\t\"~/embed/?(\\?|$)\" \"\";", '}'];
+			}
+			if ($name === SecurityHeaders::HSTS) {
+				$sent = '$wptb_hsts';
+				$maps = [...$maps, "map \"\$https \$http_x_forwarded_proto\" $sent {", "\tdefault \"\";", "\t\"~^on |^ https$\" \"$value\";", '}'];
+			}
 			$rules[] = "fastcgi_hide_header $name;";
-			$rules[] = "add_header $name " . ($name === 'X-Frame-Options' ? '$wptb_frame_options' : "\"$value\"") . ' always;';
+			$rules[] = "add_header $name $sent always;";
 		}
-		$rules[] = 'fastcgi_hide_header X-Powered-By;';
-		return $rules;
+		if ($headers->basic) {
+			$rules[] = 'fastcgi_hide_header X-Powered-By;';
+		}
+		return [...($maps === [] ? [] : ['# http block', ...$maps, '']), '# server block', ...$rules];
 	}
 
 	/**
@@ -88,7 +92,7 @@ final class ServerRulesCheck {
 	 */
 	private function htaccessRules(): array {
 		return [
-			...($this->headers ? HtaccessFile::headerRules() : []),
+			...HtaccessFile::headerRules($this->headers),
 			...($this->versionFiles ? HtaccessFile::versionFileRules() : []),
 		];
 	}
@@ -98,11 +102,15 @@ final class ServerRulesCheck {
 	 */
 	private function problem(array $rules): string {
 		$items = '';
-		if ($this->headers) {
-			$items .= self::item(
-				__('Send security headers', 'wptb'),
-				__('Pages from a page cache and static files are sent without these headers.', 'wptb'),
-			);
+		$settings = [
+			[$this->headers->basic, __('Send security headers', 'wptb')],
+			[$this->headers->permissions, __('Block camera, microphone and location', 'wptb')],
+			[$this->headers->hsts, __('Always use HTTPS (HSTS)', 'wptb')],
+		];
+		foreach ($settings as [$on, $label]) {
+			if ($on) {
+				$items .= self::item($label, __('Pages from a page cache and static files are sent without these headers.', 'wptb'));
+			}
 		}
 		if ($this->versionFiles) {
 			$items .= self::item(
@@ -120,7 +128,7 @@ final class ServerRulesCheck {
 		if (stripos($this->server, 'nginx') !== false) {
 			return $text
 				. self::paragraph(__('nginx doesn\'t read .htaccess files. Ask your host to add these rules to the server configuration. This check can\'t see that configuration, so it stays here afterwards; you can then ignore it.', 'wptb'))
-				. ($this->headers ? self::code(self::nginxHeaderRules()) : '')
+				. ($this->headers->values() !== [] ? self::code(self::nginxHeaderRules($this->headers)) : '')
 				. ($this->versionFiles ? self::code(self::nginxVersionFileRules()) : '');
 		}
 		return $text . self::paragraph(__('This server doesn\'t read .htaccess files. Ask your host to set the headers and block the files in the server configuration.', 'wptb'));

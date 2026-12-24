@@ -29,11 +29,12 @@ final class SecurityModule implements Module {
 	/** @var Closure(): list<string> */
 	private Closure $htaccessRules;
 
-	private bool $needsHeaderRules = false;
+	private SecurityHeaders $headers;
 	private bool $needsVersionFileRules = false;
 
 	public function __construct(private readonly ?HtaccessFile $htaccessFile = null) {
 		$this->htaccessRules = static fn (): array => [];
+		$this->headers = new SecurityHeaders();
 	}
 
 	public function id(): string {
@@ -78,6 +79,24 @@ final class SecurityModule implements Module {
 				sideEffects: __('Other websites can no longer show your pages in an iframe, except for WordPress\' own preview cards of your posts (embeds); the Elementor editor is not affected (it frames pages of the same site). These values replace values for the same headers set by the server or other plugins.', 'wptb'),
 			),
 			Field::bool(
+				'permissions_policy',
+				false,
+				__('Block camera, microphone and location', 'wptb'),
+				what: __('Browsers no longer let your pages use the camera, the microphone or the location of visitors, and don\'t even ask for permission.', 'wptb'),
+				how: __('Sends Permissions-Policy: camera=(), geolocation=(), microphone=(). On Apache and LiteSpeed servers the rule is also written to .htaccess, like the other security headers.', 'wptb'),
+				why: __('Hardly any website needs these. If a harmful script gets into a page, e.g. through a plugin or an embedded service, it can\'t get at them either.', 'wptb'),
+				sideEffects: __('Leave this off if your site has a map or store finder that shows visitors where they are, or embeds video calls or voice recordings: these stop working. The value replaces a Permissions-Policy header set by the server or other plugins.', 'wptb'),
+			),
+			Field::bool(
+				'hsts',
+				false,
+				__('Always use HTTPS (HSTS)', 'wptb'),
+				what: __('Browsers that have visited your site once open it only with HTTPS from then on, for one year after the last visit, even if someone types or links to the http:// address.', 'wptb'),
+				how: __('Sends Strict-Transport-Security: max-age=31536000 on HTTPS requests, but only if the site address under Settings → General starts with https://. Subdomains are not included. On Apache and LiteSpeed servers the rule is also written to .htaccess, like the other security headers.', 'wptb'),
+				why: __('Without it, the first request often still goes out unencrypted before the site redirects to HTTPS. In an open Wi-Fi network, for example, an attacker can intercept that moment.', 'wptb'),
+				sideEffects: __('Only switch this on if HTTPS works permanently. If the certificate expires or you go back to http://, returning visitors can no longer open the site and can\'t skip the browser\'s warning. Switching this off doesn\'t help them: browsers remember it for up to one year.', 'wptb'),
+			),
+			Field::bool(
 				'block_user_enumeration',
 				true,
 				__('Hide login names from visitors', 'wptb'),
@@ -118,8 +137,11 @@ final class SecurityModule implements Module {
 			add_filter('map_meta_cap', [$this, 'denyFileEditing'], 10, 2);
 		}
 
-		if ($on('security_headers')) {
+		$this->headers = self::wantedHeaders($settings);
+		if ($this->headers->values() !== []) {
 			add_filter('wp_headers', [$this, 'addSecurityHeaders']);
+		}
+		if ($this->headers->basic) {
 			add_action('send_headers', [$this, 'removePoweredByHeader']);
 		}
 
@@ -134,14 +156,13 @@ final class SecurityModule implements Module {
 		// .htaccess is only written from the admin (where file access is expected): on every admin page, so it also
 		// happens after an update, and right after the settings were saved
 		$this->htaccessRules = static fn (): array => [
-			...($on('security_headers') ? HtaccessFile::headerRules() : []),
+			...HtaccessFile::headerRules(self::wantedHeaders($settings)),
 			...($on('block_version_files') ? HtaccessFile::versionFileRules() : []),
 		];
 		add_action('admin_init', [$this, 'syncHtaccessFile']);
 		add_action('add_option_' . Settings::OPTION, [$this, 'syncHtaccessFile']);
 		add_action('update_option_' . Settings::OPTION, [$this, 'syncHtaccessFile']);
 
-		$this->needsHeaderRules = $on('security_headers');
 		$this->needsVersionFileRules = $on('block_version_files');
 		add_filter('site_status_tests', [$this, 'addSiteHealthTest']);
 	}
@@ -163,10 +184,10 @@ final class SecurityModule implements Module {
 		$server = isset($_SERVER['SERVER_SOFTWARE']) && is_string($_SERVER['SERVER_SOFTWARE'])
 			? sanitize_text_field(wp_unslash($_SERVER['SERVER_SOFTWARE']))
 			: '';
-		if ($server === '' || (!$this->needsHeaderRules && !$this->needsVersionFileRules)) {
+		if ($server === '' || ($this->headers->values() === [] && !$this->needsVersionFileRules)) {
 			return $tests;
 		}
-		$check = new ServerRulesCheck($this->htaccessFile ?? new HtaccessFile(), $this->needsHeaderRules, $this->needsVersionFileRules, $server);
+		$check = new ServerRulesCheck($this->htaccessFile ?? new HtaccessFile(), $this->headers, $this->needsVersionFileRules, $server);
 		$tests['direct'][ServerRulesCheck::ID] = [
 			'label' => __('Server rules for the security settings', 'wptb'),
 			'test' => [$check, 'result'],
@@ -242,12 +263,29 @@ final class SecurityModule implements Module {
 	 * @return array<string, string>
 	 */
 	public function addSecurityHeaders(array $headers): array {
-		$headers = array_merge($headers, HtaccessFile::HEADERS);
-		if (is_embed()) {
+		$ours = $this->headers->values();
+		if (!is_ssl()) {
+			unset($ours[SecurityHeaders::HSTS]);
+		}
+		$headers = array_merge($headers, $ours);
+		if ($this->headers->basic && is_embed()) {
 			// the preview card of a post, made to be shown in a frame on other sites
-			unset($headers['X-Frame-Options']);
+			unset($headers[SecurityHeaders::FRAME_OPTIONS]);
 		}
 		return $headers;
+	}
+
+	/**
+	 * HSTS only for a site whose address has HTTPS: otherwise the site itself leads visitors back to http://, which
+	 * their browsers would then refuse. (home_url() is no use here, it takes the scheme of the current request.)
+	 */
+	private static function wantedHeaders(Settings $settings): SecurityHeaders {
+		$home = get_option('home');
+		return new SecurityHeaders(
+			basic: $settings->get('security', 'security_headers') === true,
+			permissions: $settings->get('security', 'permissions_policy') === true,
+			hsts: $settings->get('security', 'hsts') === true && is_string($home) && str_starts_with($home, 'https://'),
+		);
 	}
 
 	public function removePoweredByHeader(): void {

@@ -15,12 +15,7 @@ final class HtaccessFile {
 	private const COMMENT = '# Added by the wp toolbox plugin (Settings → Toolbox → Security). Changes here are overwritten.';
 
 	private const EMBED_ENV = 'WPTB_EMBED';
-
-	public const HEADERS = [
-		'X-Frame-Options' => 'SAMEORIGIN',
-		'X-Content-Type-Options' => 'nosniff',
-		'Referrer-Policy' => 'strict-origin-when-cross-origin',
-	];
+	private const PROXY_HTTPS_ENV = 'WPTB_HTTPS';
 
 	/**
 	 * @param string|null $path .htaccess file (default: the site's root)
@@ -38,26 +33,52 @@ final class HtaccessFile {
 	 *
 	 * WordPress' preview cards (/some-post/embed/) are made to be framed by other sites: no X-Frame-Options there.
 	 *
+	 * HSTS is only for HTTPS: Apache sets the variable HTTPS itself, a proxy in front of it names the visitor's protocol
+	 * in X-Forwarded-Proto. PHP may know better (wp-config.php), so its copy is only removed where Apache sets one.
+	 *
 	 * @return list<string>
 	 */
-	public static function headerRules(): array {
-		$rules = [
-			'<IfModule mod_setenvif.c>',
-			"\tSetEnvIf Request_URI \"/embed/?$\" " . self::EMBED_ENV,
+	public static function headerRules(SecurityHeaders $headers): array {
+		$variables = [];
+		if ($headers->basic) {
+			$variables[] = "\tSetEnvIf Request_URI \"/embed/?$\" " . self::EMBED_ENV;
 			// the permalink rewrite to index.php is a new request in which the variable gets this prefix
-			"\tSetEnvIf REDIRECT_" . self::EMBED_ENV . ' 1 ' . self::EMBED_ENV,
-			'</IfModule>',
-			'<IfModule mod_headers.c>',
-		];
-		foreach (self::HEADERS as $name => $value) {
-			$condition = $name === 'X-Frame-Options' ? ' env=!' . self::EMBED_ENV : '';
+			$variables[] = "\tSetEnvIf REDIRECT_" . self::EMBED_ENV . ' 1 ' . self::EMBED_ENV;
+		}
+		if ($headers->hsts) {
+			$variables[] = "\tSetEnvIf X-Forwarded-Proto \"^https$\" " . self::PROXY_HTTPS_ENV;
+		}
+
+		$rules = [];
+		foreach ($headers->values() as $name => $value) {
+			if ($name === SecurityHeaders::HSTS) {
+				foreach (['HTTPS', self::PROXY_HTTPS_ENV] as $https) {
+					$rules[] = "\tHeader unset $name env=$https";
+					$rules[] = "\tHeader always set $name \"$value\" env=$https";
+				}
+				continue;
+			}
+			$condition = $name === SecurityHeaders::FRAME_OPTIONS ? ' env=!' . self::EMBED_ENV : '';
 			$rules[] = "\tHeader unset $name";
 			$rules[] = "\tHeader always set $name \"$value\"$condition";
 		}
-		$rules[] = "\tHeader unset X-Powered-By";
-		$rules[] = "\tHeader always unset X-Powered-By";
-		$rules[] = '</IfModule>';
-		return $rules;
+		if ($headers->basic) {
+			$rules[] = "\tHeader unset X-Powered-By";
+			$rules[] = "\tHeader always unset X-Powered-By";
+		}
+
+		return [
+			...self::ifModule('mod_setenvif.c', $variables),
+			...self::ifModule('mod_headers.c', $rules),
+		];
+	}
+
+	/**
+	 * @param list<string> $lines
+	 * @return list<string>
+	 */
+	private static function ifModule(string $module, array $lines): array {
+		return $lines === [] ? [] : ["<IfModule $module>", ...$lines, '</IfModule>'];
 	}
 
 	/**

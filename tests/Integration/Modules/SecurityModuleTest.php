@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Miji\Toolbox\Tests\Integration\Modules;
 
 use Miji\Toolbox\Modules\Security\HtaccessFile;
+use Miji\Toolbox\Modules\Security\SecurityHeaders;
 use Miji\Toolbox\Modules\Security\SecurityModule;
 use Miji\Toolbox\Settings\Settings;
 use Miji\Toolbox\Tests\Support\DefaultsOff;
@@ -239,12 +240,71 @@ final class SecurityModuleTest extends WP_UnitTestCase {
 	}
 
 	public function test_server_rules_are_removed_when_switched_off(): void {
-		(new HtaccessFile($this->htaccess, apache: true))->sync(HtaccessFile::headerRules());
+		(new HtaccessFile($this->htaccess, apache: true))->sync(HtaccessFile::headerRules(new SecurityHeaders(basic: true)));
 		$this->enable([]);
 
 		$this->module->syncHtaccessFile();
 
 		$this->assertStringNotContainsString('wp-toolbox', (string) file_get_contents($this->htaccess));
+	}
+
+	public function test_permissions_policy_is_sent_on_its_own(): void {
+		$this->enable(['permissions_policy' => true]);
+
+		// a frame rule of the site itself stays, also in embeds
+		$this->go_to(get_post_embed_url(self::factory()->post->create()));
+		$this->assertSame(
+			['X-Frame-Options' => 'DENY', 'Permissions-Policy' => 'camera=(), geolocation=(), microphone=()'],
+			apply_filters('wp_headers', ['X-Frame-Options' => 'DENY', 'Permissions-Policy' => 'camera=*']),
+		);
+		$this->assertFalse(has_action('send_headers', [$this->module, 'removePoweredByHeader']));
+
+		$this->module->syncHtaccessFile();
+		$content = (string) file_get_contents($this->htaccess);
+		$this->assertStringContainsString('Header always set Permissions-Policy', $content);
+		$this->assertStringNotContainsString('X-Frame-Options', $content);
+	}
+
+	/**
+	 * @dataProvider hstsSites
+	 */
+	public function test_hsts_needs_a_site_address_and_a_request_with_https(bool $on, string $home, bool $request, bool $sent, bool $rules): void {
+		$before = $_SERVER['HTTPS'] ?? null;
+		$_SERVER['HTTPS'] = $request ? 'on' : 'off';
+		update_option('home', $home);
+		try {
+			$this->enable(['hsts' => $on]);
+
+			$this->assertSame($sent ? ['Strict-Transport-Security' => 'max-age=31536000'] : [], apply_filters('wp_headers', []));
+			$this->module->syncHtaccessFile();
+			$this->assertSame($rules, str_contains((string) file_get_contents($this->htaccess), 'Strict-Transport-Security'));
+		} finally {
+			if ($before === null) {
+				unset($_SERVER['HTTPS']);
+			} else {
+				$_SERVER['HTTPS'] = $before;
+			}
+		}
+	}
+
+	/**
+	 * @return array<string, array{bool, string, bool, bool, bool}>
+	 */
+	public static function hstsSites(): array {
+		return [
+			'HTTPS site, HTTPS request' => [true, 'https://example.org', true, true, true],
+			'off, HTTPS site, HTTPS request' => [false, 'https://example.org', true, false, false],
+			'HTTPS site, HTTP request' => [true, 'https://example.org', false, false, true],
+			'HTTP site, HTTPS request' => [true, 'http://example.org', true, false, false],
+			'HTTP site, HTTP request' => [true, 'http://example.org', false, false, false],
+		];
+	}
+
+	public function test_hsts_and_permissions_policy_are_off_by_default(): void {
+		$settings = new Settings([$this->module], []);
+
+		$this->assertFalse($settings->get('security', 'hsts'));
+		$this->assertFalse($settings->get('security', 'permissions_policy'));
 	}
 
 	// --- ?author=N -------------------------------------------------------------------------------------
