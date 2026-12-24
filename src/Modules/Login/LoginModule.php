@@ -52,7 +52,7 @@ final class LoginModule implements Module {
 				what: __('The image used when "Logo" is set to "The image chosen below".', 'wptb'),
 				how: __('Uses a medium-sized version of the image from the media library, shown at most 320 pixels wide and 120 pixels high.', 'wptb'),
 				why: __('For when the login page should show a different logo than the website, e.g. a version that works on the login background.', 'wptb'),
-			),
+			)->onlyWhen('logo', 'custom'),
 			Field::bool(
 				'logo_links_home',
 				true,

@@ -13,8 +13,12 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import Field from './Field';
 import {
 	changedModules,
+	changedValues,
 	defaultsOf,
 	exportPayload,
+	invalidFields,
+	isValid,
+	isVisible,
 	matchesSearch,
 	mergeValues,
 	parseImport,
@@ -31,7 +35,7 @@ const common = { __next40pxDefaultSize: true };
  * @param {Object} props.data window.wptbSettings (SettingsPage::data())
  */
 export default function App( { data } ) {
-	const { modules, restPath, version } = data;
+	const { modules, restPath, site, version } = data;
 	const initial = useMemo(
 		() => withoutStaleOptions( data.state.values, modules ),
 		[ data, modules ]
@@ -51,6 +55,7 @@ export default function App( { data } ) {
 	const [ notice, setNotice ] = useState( null );
 	const [ busy, setBusy ] = useState( false );
 	const fileInput = useRef();
+	const main = useRef();
 
 	const changed = useMemo(
 		() => changedModules( draft, saved ),
@@ -71,6 +76,27 @@ export default function App( { data } ) {
 		window.history.replaceState( null, '', `#${ active }` );
 	}, [ active ] );
 
+	// links and bookmarks to a section, followed while the page is open
+	useEffect( () => {
+		const follow = () => {
+			const hash = window.location.hash.slice( 1 );
+			if ( modules.some( ( m ) => m.id === hash ) ) {
+				setQuery( '' );
+				setActive( hash );
+			}
+		};
+		window.addEventListener( 'hashchange', follow );
+		return () => window.removeEventListener( 'hashchange', follow );
+	}, [ modules ] );
+
+	function openSection( id ) {
+		setActive( id );
+		// after scrolling down a long section, the next one would open somewhere in the middle
+		if ( main.current.getBoundingClientRect().top < 0 ) {
+			main.current.scrollIntoView();
+		}
+	}
+
 	const isLocked = ( module, key ) => !! locked[ module ]?.includes( key );
 	const setValue = ( module, key, value ) =>
 		setDraft( ( d ) => ( {
@@ -79,13 +105,29 @@ export default function App( { data } ) {
 		} ) );
 
 	async function save() {
+		const invalid = invalidFields(
+			draft,
+			modules.filter( ( m ) => changed.includes( m.id ) ),
+			locked
+		);
+		if ( invalid.length ) {
+			setNotice( {
+				status: 'error',
+				message: sprintf(
+					/* translators: %s: list of setting names */
+					__( 'Not saved. Please correct: %s', 'wptb' ),
+					invalid.map( ( f ) => f.label ).join( ', ' )
+				),
+			} );
+			return;
+		}
 		setBusy( true );
 		setNotice( null );
 		try {
 			const state = await apiFetch( {
 				path: restPath,
 				method: 'POST',
-				data: { values: draft },
+				data: { values: changedValues( draft, saved ) },
 			} );
 			const values = withoutStaleOptions( state.values, modules );
 			setSaved( values );
@@ -111,7 +153,13 @@ export default function App( { data } ) {
 	}
 
 	function fillIn( incoming ) {
-		const result = mergeValues( draft, incoming, modules, locked );
+		const result = mergeValues(
+			draft,
+			incoming.settings,
+			modules,
+			locked,
+			! incoming.site || incoming.site === site
+		);
 		setDraft( result.values );
 		let message = sprintf(
 			/* translators: %d: number of settings */
@@ -130,7 +178,7 @@ export default function App( { data } ) {
 				sprintf(
 					/* translators: %s: list of setting names */
 					__(
-						'Skipped (unknown or set in wp-config.php): %s',
+						'Skipped (unknown, set in wp-config.php or an image of another site): %s',
 						'wptb'
 					),
 					result.ignored.join( ', ' )
@@ -144,7 +192,7 @@ export default function App( { data } ) {
 
 	function exportFile() {
 		const json = JSON.stringify(
-			exportPayload( saved, locked, version ),
+			exportPayload( saved, locked, version, site ),
 			null,
 			'\t'
 		);
@@ -186,6 +234,13 @@ export default function App( { data } ) {
 				moduleId={ module.id }
 				field={ field }
 				value={ draft[ module.id ][ field.key ] }
+				invalid={
+					! isValid(
+						field,
+						draft[ module.id ][ field.key ],
+						draft[ module.id ]
+					)
+				}
 				locked={ isLocked( module.id, field.key ) }
 				onChange={ ( value ) =>
 					setValue( module.id, field.key, value )
@@ -300,16 +355,6 @@ export default function App( { data } ) {
 					) }
 				</Notice>
 			) }
-			{ notice && (
-				<Notice
-					status={ notice.status }
-					onRemove={ () => setNotice( null ) }
-					className="wptb-notice"
-				>
-					{ notice.message }
-				</Notice>
-			) }
-
 			<div
 				className={ results ? 'wptb-layout is-search' : 'wptb-layout' }
 			>
@@ -326,7 +371,7 @@ export default function App( { data } ) {
 								aria-current={
 									module.id === active ? 'page' : undefined
 								}
-								onClick={ () => setActive( module.id ) }
+								onClick={ () => openSection( module.id ) }
 							>
 								<span>{ module.title }</span>
 								{ changed.includes( module.id ) && (
@@ -346,7 +391,7 @@ export default function App( { data } ) {
 						) ) }
 					</nav>
 				) }
-				<div className="wptb-main">
+				<div className="wptb-main" ref={ main }>
 					{ results && results.length === 0 && (
 						<p>
 							{ __( 'No settings match your search.', 'wptb' ) }
@@ -357,11 +402,26 @@ export default function App( { data } ) {
 							moduleCard( module, fields, false )
 						) }
 					{ ! results &&
-						moduleCard( activeModule, activeModule.fields, true ) }
+						moduleCard(
+							activeModule,
+							activeModule.fields.filter( ( f ) =>
+								isVisible( f, draft[ activeModule.id ] )
+							),
+							true
+						) }
 				</div>
 			</div>
 
 			<div className="wptb-savebar">
+				{ notice && (
+					<Notice
+						status={ notice.status }
+						onRemove={ () => setNotice( null ) }
+						className="wptb-notice"
+					>
+						{ notice.message }
+					</Notice>
+				) }
 				<Button
 					{ ...common }
 					variant="primary"

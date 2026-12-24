@@ -96,6 +96,7 @@ final class SettingsPage {
 
 		return [
 			'version' => Plugin::VERSION,
+			'site' => home_url(),
 			'restPath' => SettingsController::NAMESPACE . SettingsController::ROUTE,
 			'modules' => $modules,
 			'state' => (new SettingsController($this->settings))->state(),

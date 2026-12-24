@@ -50,6 +50,20 @@ final class CatalogueTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_dependent_settings_name_a_choice_of_the_same_module(): void {
+		$dependent = [];
+		foreach (Plugin::modules() as $module) {
+			$fields = array_column(array_map(static fn (Field $f): array => $f->toArray(), $module->fields()), null, 'key');
+			foreach ($fields as $key => $field) {
+				if (isset($field['onlyWhen'])) {
+					$dependent[] = $module->id() . '.' . $key;
+					$this->assertContains($field['onlyWhen']['value'], array_column($fields[$field['onlyWhen']['key']]['options'], 'value'));
+				}
+			}
+		}
+		$this->assertSame(['login.logo_image', 'environment.mail_redirect_to'], $dependent);
+	}
+
 	public function test_defaults_are_valid_settings(): void {
 		$this->isolateSettingsRegistration();
 		$settings = new Settings(Plugin::modules());

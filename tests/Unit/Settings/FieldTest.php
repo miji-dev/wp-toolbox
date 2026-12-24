@@ -6,6 +6,7 @@ namespace Miji\Toolbox\Tests\Unit\Settings;
 
 use InvalidArgumentException;
 use Miji\Toolbox\Settings\Field;
+use Miji\Toolbox\Settings\FieldType;
 use PHPUnit\Framework\TestCase;
 
 final class FieldTest extends TestCase {
@@ -138,5 +139,39 @@ final class FieldTest extends TestCase {
 		$this->assertSame('How it works.', $field->how);
 		$this->assertSame('Why you want it.', $field->why);
 		$this->assertSame('What else changes.', $field->sideEffects);
+	}
+
+	/**
+	 * @dataProvider addresses
+	 */
+	public function test_email_fields_accept_one_address_or_nothing(string $address, bool $valid): void {
+		$field = Field::email('to', 'To', 'What.', 'How.', 'Why.');
+
+		$this->assertSame(FieldType::Text, $field->type);
+		$this->assertSame(254, $field->schema()['maxLength']);
+		$this->assertSame($field->schema()['pattern'], $field->toArray()['pattern']);
+		$this->assertSame($valid, preg_match('#' . str_replace('#', '\#', $field->schema()['pattern']) . '#u', $address) === 1);
+	}
+
+	public static function addresses(): array {
+		return [
+			'empty' => ['', true],
+			'plain' => ['dev@example.org', true],
+			'plus and subdomain' => ['a.b+c@mail.example-site.co.uk', true],
+			'no at' => ['example.org', false],
+			'no domain ending' => ['dev@localhost', false],
+			'two addresses' => ['a@example.org,b@example.org', false],
+			'with name' => ['Dev <dev@example.org>', false],
+			'header injection' => ["dev@example.org\nBcc: x@example.org", false],
+		];
+	}
+
+	public function test_a_field_can_depend_on_another_one(): void {
+		$field = Field::email('to', 'To', 'What.', 'How.', 'Why.');
+		$dependent = $field->onlyWhen('mail', 'redirect');
+
+		$this->assertArrayNotHasKey('onlyWhen', $field->toArray());
+		$this->assertSame(['key' => 'mail', 'value' => 'redirect'], $dependent->toArray()['onlyWhen']);
+		$this->assertSame($field->schema(), $dependent->schema(), 'only a matter of display');
 	}
 }

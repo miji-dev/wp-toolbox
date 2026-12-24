@@ -153,6 +153,7 @@ final class SettingsToolTest extends WP_UnitTestCase {
 
 		$this->assertSame('wp-toolbox', $export['plugin']);
 		$this->assertSame('4.0.0', $export['version']);
+		$this->assertSame(home_url(), $export['site']);
 		$this->assertSame(['disable' => true], $export['settings']['comments']);
 		$this->assertSame([], $export['settings']['media']['sizes']);
 	}
@@ -171,6 +172,30 @@ final class SettingsToolTest extends WP_UnitTestCase {
 		$this->assertSame(['comments.mode (set in wp-config.php)', 'comments.nope (unknown)', 'gone (unknown)'], $result['skipped']);
 		$this->assertTrue($this->settings->get('comments', 'disable'));
 		$this->assertSame(['large'], $this->settings->get('media', 'sizes'));
+	}
+
+	public function test_import_skips_images_of_another_site(): void {
+		$this->tool->set('media.logo', '3');
+		$file = ['plugin' => 'wp-toolbox', 'settings' => ['media' => ['logo' => 7]]];
+
+		$result = $this->tool->import($file + ['site' => 'https://other.example']);
+		$this->assertSame(['applied' => 0, 'skipped' => ['media.logo (image of another site)']], $result);
+		$this->assertSame(3, $this->settings->get('media', 'logo'));
+
+		$this->tool->import($file + ['site' => home_url()]);
+		$this->assertSame(7, $this->settings->get('media', 'logo'));
+		$this->tool->import(['site' => 'https://other.example', 'settings' => ['media' => ['logo' => 0]]]);
+		$this->assertSame(0, $this->settings->get('media', 'logo'), 'no image is the same everywhere');
+	}
+
+	public function test_email_addresses_are_checked(): void {
+		$tool = new SettingsTool(new Settings([new FakeModule('mail', [Field::email('to', 'To', 'W.', 'H.', 'Y.')])]), '4.0.0');
+		$tool->set('mail.to', 'dev@example.org');
+		$this->assertSame('dev@example.org', $tool->get('mail.to'));
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('takes one email address');
+		$tool->set('mail.to', 'dev');
 	}
 
 	public function test_import_is_all_or_nothing(): void {

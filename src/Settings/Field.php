@@ -14,8 +14,14 @@ use InvalidArgumentException;
  * (what exactly changes technically), `why` you'd want it; `sideEffects` whenever something else changes too.
  */
 final class Field {
+	/** One address or nothing; also used in the browser, so without PHP-only syntax. */
+	private const EMAIL_PATTERN = '^([A-Za-z0-9!#$%&\'*+/=?^_`{|}~.-]+@([A-Za-z0-9-]+\.)+[A-Za-z0-9-]{2,})?$';
+
 	/** @var array<string|int, string|array{label: string, description: string}>|null */
 	private ?array $resolvedOptions = null;
+
+	/** @var array{key: string, value: string}|null */
+	private ?array $onlyWhen = null;
 
 	/**
 	 * @param array<string|int, string|array{label: string, description: string}>|Closure(): array<string|int, string|array{label: string, description: string}>|null $options value => label, or Field::option()
@@ -31,6 +37,7 @@ final class Field {
 		public readonly ?string $sideEffects,
 		private readonly array|Closure|null $options = null,
 		public readonly ?int $maxLength = null,
+		public readonly ?string $pattern = null,
 	) {
 		if (!preg_match('/^[a-z][a-z0-9_]*$/', $key)) {
 			throw new InvalidArgumentException("Invalid field key \"$key\": use snake_case.");
@@ -71,6 +78,13 @@ final class Field {
 		return new self($key, FieldType::Text, $default, $label, $what, $how, $why, $sideEffects, null, $maxLength);
 	}
 
+	/**
+	 * A text field for one email address, empty by default.
+	 */
+	public static function email(string $key, string $label, string $what, string $how, string $why, ?string $sideEffects = null): self {
+		return new self($key, FieldType::Text, '', $label, $what, $how, $why, $sideEffects, null, 254, self::EMAIL_PATTERN);
+	}
+
 	public static function color(string $key, string $default, string $label, string $what, string $how, string $why, ?string $sideEffects = null): self {
 		if (!preg_match('/^(#[0-9a-fA-F]{6})?$/', $default)) {
 			throw new InvalidArgumentException("Default of \"$key\" is not a hex colour.");
@@ -80,6 +94,16 @@ final class Field {
 
 	public static function attachment(string $key, string $label, string $what, string $how, string $why, ?string $sideEffects = null): self {
 		return new self($key, FieldType::Attachment, 0, $label, $what, $how, $why, $sideEffects);
+	}
+
+	/**
+	 * The settings page shows this field only while a choice of the same module has the given value. A matter of
+	 * display: the value is stored and validated either way.
+	 */
+	public function onlyWhen(string $key, string $value): self {
+		$field = clone $this;
+		$field->onlyWhen = ['key' => $key, 'value' => $value];
+		return $field;
 	}
 
 	/**
@@ -123,7 +147,7 @@ final class Field {
 				'uniqueItems' => true,
 				'default' => $this->default,
 			],
-			FieldType::Text => ['type' => 'string', 'maxLength' => $this->maxLength, 'default' => $this->default],
+			FieldType::Text => array_filter(['type' => 'string', 'maxLength' => $this->maxLength, 'pattern' => $this->pattern, 'default' => $this->default], static fn (mixed $v): bool => $v !== null),
 			FieldType::Color => ['type' => 'string', 'pattern' => '^(#[0-9a-fA-F]{6})?$', 'default' => $this->default],
 			FieldType::Attachment => ['type' => 'integer', 'minimum' => 0, 'default' => $this->default],
 		};
@@ -156,6 +180,12 @@ final class Field {
 		}
 		if ($this->type === FieldType::Text) {
 			$data['maxLength'] = $this->maxLength;
+		}
+		if ($this->pattern !== null) {
+			$data['pattern'] = $this->pattern;
+		}
+		if ($this->onlyWhen !== null) {
+			$data['onlyWhen'] = $this->onlyWhen;
 		}
 		return $data;
 	}

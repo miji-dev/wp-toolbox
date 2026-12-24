@@ -209,7 +209,7 @@ final class Settings {
 	 * Schema patterns end in "$", which in PHP also matches before a final line break ("#123456\n").
 	 */
 	private static function endsInLineBreak(Field $field, mixed $value): bool {
-		return $field->type === FieldType::Color && is_string($value) && str_contains($value, "\n");
+		return ($field->type === FieldType::Color || $field->pattern !== null) && is_string($value) && str_contains($value, "\n");
 	}
 
 	/**

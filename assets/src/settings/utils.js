@@ -10,7 +10,7 @@ const isObject = ( value ) =>
 	value !== null && typeof value === 'object' && ! Array.isArray( value );
 
 /**
- * Whether a field matches a search: every word must appear in the field's or its module's texts.
+ * Whether a field matches a search: every word must appear in the texts of the field, its options or its module.
  *
  * @param {Object} module
  * @param {Object} field
@@ -26,6 +26,10 @@ export function matchesSearch( module, field, query ) {
 		field.how,
 		field.why,
 		field.sideEffects,
+		...( field.options ?? [] ).flatMap( ( o ) => [
+			o.label,
+			o.description,
+		] ),
 	]
 		.filter( Boolean )
 		.join( ' ' )
@@ -66,6 +70,84 @@ export function changedModules( draft, saved ) {
 }
 
 /**
+ * What to send on save: only the changes, so values changed meanwhile in another tab or with WP-CLI survive.
+ *
+ * @param {Object} draft
+ * @param {Object} saved
+ * @return {Object} changed values
+ */
+export function changedValues( draft, saved ) {
+	return Object.fromEntries(
+		changedModules( draft, saved ).map( ( module ) => [
+			module,
+			Object.fromEntries(
+				Object.entries( draft[ module ] ).filter(
+					( [ key, value ] ) =>
+						! sameValue( value, saved[ module ]?.[ key ] )
+				)
+			),
+		] )
+	);
+}
+
+const hasEffect = ( field, values ) =>
+	! field.onlyWhen || values[ field.onlyWhen.key ] === field.onlyWhen.value;
+
+/**
+ * Checks text with a pattern (email addresses). The server checks everything again.
+ *
+ * @param {Object}       field
+ * @param {SettingValue} value
+ * @param {Object}       values current values of the module
+ * @return {boolean} valid; empty is not when the field depends on another one that is set to use it
+ */
+export function isValid( field, value, values ) {
+	if ( ! field.pattern ) {
+		return true;
+	}
+	if ( value === '' ) {
+		return ! field.onlyWhen || ! hasEffect( field, values );
+	}
+	return (
+		typeof value === 'string' && new RegExp( field.pattern ).test( value )
+	);
+}
+
+/**
+ * Whether to show a field: not while it has no effect, unless its value has to be corrected.
+ *
+ * @param {Object} field
+ * @param {Object} values current values of the module
+ * @return {boolean} visible
+ */
+export function isVisible( field, values ) {
+	return (
+		hasEffect( field, values ) ||
+		! isValid( field, values[ field.key ], values )
+	);
+}
+
+/**
+ * @param {Object}   draft
+ * @param {Object[]} modules the modules to check
+ * @param {Object}   locked
+ * @return {Object[]} fields with a value that has to be corrected before saving
+ */
+export function invalidFields( draft, modules, locked = {} ) {
+	return modules.flatMap( ( module ) =>
+		module.fields.filter(
+			( field ) =>
+				! locked[ module.id ]?.includes( field.key ) &&
+				! isValid(
+					field,
+					draft[ module.id ][ field.key ],
+					draft[ module.id ]
+				)
+		)
+	);
+}
+
+/**
  * Merges values (from an import or a preset) into the draft. Unknown and locked settings are skipped;
  * the values themselves are validated by the server on save.
  *
@@ -73,9 +155,16 @@ export function changedModules( draft, saved ) {
  * @param {unknown}  incoming
  * @param {Object[]} modules
  * @param {Object}   locked
+ * @param {boolean}  sameSite false: from another site, whose image IDs mean other files here
  * @return {{values: Object, applied: number, ignored: string[]}} result
  */
-export function mergeValues( draft, incoming, modules, locked ) {
+export function mergeValues(
+	draft,
+	incoming,
+	modules,
+	locked,
+	sameSite = true
+) {
 	const values = JSON.parse( JSON.stringify( draft ) );
 	const ignored = [];
 	let applied = 0;
@@ -87,8 +176,14 @@ export function mergeValues( draft, incoming, modules, locked ) {
 			continue;
 		}
 		for ( const [ key, value ] of Object.entries( moduleValues ) ) {
-			const known = module.fields.some( ( f ) => f.key === key );
-			if ( ! known || locked[ moduleId ]?.includes( key ) ) {
+			const field = module.fields.find( ( f ) => f.key === key );
+			const foreignImage =
+				! sameSite && field?.type === 'attachment' && value !== 0;
+			if (
+				! field ||
+				foreignImage ||
+				locked[ moduleId ]?.includes( key )
+			) {
 				ignored.push( `${ moduleId }.${ key }` );
 				continue;
 			}
@@ -104,7 +199,7 @@ export function mergeValues( draft, incoming, modules, locked ) {
  * Reads an import file: an export of this page ({ plugin, settings }) or a plain settings object.
  *
  * @param {string} text file contents
- * @return {Object} settings
+ * @return {{settings: Object, site: string|null}} settings and the address of the site they come from, if known
  * @throws {Error} if the file isn't a settings object
  */
 export function parseImport( text ) {
@@ -114,7 +209,10 @@ export function parseImport( text ) {
 	if ( ! isObject( settings ) ) {
 		throw new Error( 'not a settings object' );
 	}
-	return settings;
+	return {
+		settings,
+		site: typeof data.site === 'string' ? data.site : null,
+	};
 }
 
 /**
@@ -123,9 +221,10 @@ export function parseImport( text ) {
  * @param {Object} values
  * @param {Object} locked
  * @param {string} version plugin version
+ * @param {string} site    address of this site
  * @return {Object} payload
  */
-export function exportPayload( values, locked, version ) {
+export function exportPayload( values, locked, version, site ) {
 	const settings = {};
 	for ( const [ module, moduleValues ] of Object.entries( values ) ) {
 		settings[ module ] = Object.fromEntries(
@@ -134,7 +233,7 @@ export function exportPayload( values, locked, version ) {
 			)
 		);
 	}
-	return { plugin: 'wp-toolbox', version, settings };
+	return { plugin: 'wp-toolbox', version, site, settings };
 }
 
 /**

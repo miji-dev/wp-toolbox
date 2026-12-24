@@ -76,19 +76,20 @@ final class SettingsTool {
 	/**
 	 * Same format as the settings page's export. Locked values belong to wp-config.php and are left out.
 	 *
-	 * @return array{plugin: string, version: string, settings: array<string, array<string, mixed>>}
+	 * @return array{plugin: string, version: string, site: string, settings: array<string, array<string, mixed>>}
 	 */
 	public function export(): array {
 		$settings = [];
 		foreach ($this->settings->all() as $module => $values) {
 			$settings[$module] = array_diff_key($values, array_flip($this->settings->locked()[$module] ?? []));
 		}
-		return ['plugin' => 'wp-toolbox', 'version' => $this->version, 'settings' => $settings];
+		return ['plugin' => 'wp-toolbox', 'version' => $this->version, 'site' => home_url(), 'settings' => $settings];
 	}
 
 	/**
 	 * Applies an export file (or a plain settings object). Unknown and locked settings are skipped, everything else
-	 * is validated together: if one value is invalid, nothing is saved.
+	 * is validated together: if one value is invalid, nothing is saved. Images of another site are skipped too:
+	 * their number means another file here.
 	 *
 	 * @param array<mixed> $data
 	 * @return array{applied: int, skipped: list<string>}
@@ -99,6 +100,7 @@ final class SettingsTool {
 			throw new InvalidArgumentException('This is not a wp-toolbox settings file.');
 		}
 
+		$foreign = is_string($data['site'] ?? null) && $data['site'] !== home_url();
 		$input = [];
 		$skipped = [];
 		foreach ($incoming as $module => $values) {
@@ -111,6 +113,8 @@ final class SettingsTool {
 					$skipped[] = "$module.$key (unknown)";
 				} elseif ($this->settings->isLocked($module, $key)) {
 					$skipped[] = "$module.$key (set in wp-config.php)";
+				} elseif ($foreign && $value !== 0 && $this->settings->field($module, $key)->type === FieldType::Attachment) {
+					$skipped[] = "$module.$key (image of another site)";
 				} else {
 					$input[$module][$key] = $value;
 				}
@@ -174,6 +178,9 @@ final class SettingsTool {
 				}
 				return (int) $input;
 			default:
+				if ($field->pattern !== null && (!rest_validate_json_schema_pattern($field->pattern, $input) || str_ends_with($input, "\n"))) {
+					throw new InvalidArgumentException("$setting takes one email address, or an empty value for none.");
+				}
 				return $input;
 		}
 	}

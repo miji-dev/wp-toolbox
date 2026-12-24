@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wp toolbox 4.0.0-alpha.1\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
-"POT-Creation-Date: 2026-12-24T13:38:23+00:00\n"
+"POT-Creation-Date: 2026-12-24T13:44:23+00:00\n"
 "PO-Revision-Date: 2026-09-25 12:00+0200\n"
 "Last-Translator: Michael Stahl\n"
 "Language-Team: Michael Stahl\n"
@@ -50,7 +50,7 @@ msgstr "Toolbox"
 msgid "Loading…"
 msgstr "Wird geladen …"
 
-#: src/Admin/SettingsPage.php:113
+#: src/Admin/SettingsPage.php:114
 msgid "Settings"
 msgstr "Einstellungen"
 
@@ -743,41 +743,41 @@ msgstr "Eine Staging-Kopie enthält echte Kunden und Formular-Empfänger. Ohne d
 msgid "Blocked emails are reported as sent, so forms don't show errors. Mail plugins that replace WordPress' mail function entirely are not affected."
 msgstr "Blockierte E-Mails werden als verschickt gemeldet, damit Formulare keine Fehler zeigen. Mail-Plugins, die die Mail-Funktion von WordPress komplett ersetzen, sind nicht betroffen."
 
-#: src/Modules/Environment/EnvironmentModule.php:85
+#: src/Modules/Environment/EnvironmentModule.php:84
 msgid "Redirect emails to"
 msgstr "E-Mails umleiten an"
 
-#: src/Modules/Environment/EnvironmentModule.php:86
+#: src/Modules/Environment/EnvironmentModule.php:85
 msgid "The address that receives all emails when \"Send all emails to the address below\" is chosen."
 msgstr "Die Adresse, die alle E-Mails bekommt, wenn „Alle E-Mails stattdessen an die Adresse unten senden“ gewählt ist."
 
-#: src/Modules/Environment/EnvironmentModule.php:87
+#: src/Modules/Environment/EnvironmentModule.php:86
 msgid "Used as the only recipient. If it isn't a valid email address, no emails are sent at all, never to the original recipients."
 msgstr "Wird als einziger Empfänger verwendet. Ist es keine gültige E-Mail-Adresse, werden gar keine E-Mails verschickt, niemals an die ursprünglichen Empfänger."
 
-#: src/Modules/Environment/EnvironmentModule.php:88
+#: src/Modules/Environment/EnvironmentModule.php:87
 msgid "See what the site sends (and check it looks right) without anyone else receiving it."
 msgstr "Sehen, was die Website verschickt (und prüfen, ob es richtig aussieht), ohne dass es sonst jemand bekommt."
 
 #. translators: 1: environment, e.g. "Staging", 2: email subject, 3: original recipients
-#: src/Modules/Environment/EnvironmentModule.php:161
+#: src/Modules/Environment/EnvironmentModule.php:159
 #, php-format
 msgid "[%1$s] %2$s (to: %3$s)"
 msgstr "[%1$s] %2$s (an: %3$s)"
 
-#: src/Modules/Environment/EnvironmentModule.php:180
+#: src/Modules/Environment/EnvironmentModule.php:178
 msgid "Staging"
 msgstr "Staging"
 
-#: src/Modules/Environment/EnvironmentModule.php:181
+#: src/Modules/Environment/EnvironmentModule.php:179
 msgid "Development"
 msgstr "Entwicklung"
 
-#: src/Modules/Environment/EnvironmentModule.php:182
+#: src/Modules/Environment/EnvironmentModule.php:180
 msgid "Local"
 msgstr "Lokal"
 
-#: src/Modules/Environment/EnvironmentModule.php:183
+#: src/Modules/Environment/EnvironmentModule.php:181
 msgid "Live"
 msgstr "Live"
 
@@ -1151,125 +1151,134 @@ msgstr "Das Update konnte nicht heruntergeladen werden."
 msgid "The downloaded update is not the file published on GitHub (wrong checksum) and was not installed. Check for updates again and retry."
 msgstr "Das heruntergeladene Update ist nicht die auf GitHub veröffentlichte Datei (falsche Prüfsumme) und wurde nicht installiert. Suchen Sie erneut nach Updates und versuchen Sie es noch einmal."
 
-#: assets/src/settings/App.js:97
+#. translators: %s: list of setting names
+#: assets/src/settings/App.js:118
+msgid "Not saved. Please correct: %s"
+msgstr "Nicht gespeichert. Bitte korrigieren Sie: %s"
+
+#: assets/src/settings/App.js:139
 msgid "Settings saved."
 msgstr "Einstellungen gespeichert."
 
 #. translators: %s: error message
-#: assets/src/settings/App.js:104
+#: assets/src/settings/App.js:146
 msgid "The settings were not saved: %s"
 msgstr "Die Einstellungen wurden nicht gespeichert: %s"
 
-#: assets/src/settings/App.js:105
+#: assets/src/settings/App.js:147
 msgid "unknown error"
 msgstr "unbekannter Fehler"
 
 #. translators: %d: number of settings
-#: assets/src/settings/App.js:118
+#: assets/src/settings/App.js:166
 msgid "%d setting filled in from the file."
 msgid_plural "%d settings filled in from the file."
 msgstr[0] "%d Einstellung aus der Datei übernommen."
 msgstr[1] "%d Einstellungen aus der Datei übernommen."
 
-#: assets/src/settings/App.js:126
+#: assets/src/settings/App.js:174
 msgid "Review the changes, then save."
 msgstr "Prüfen Sie die Änderungen und speichern Sie dann."
 
 #. translators: %s: list of setting names
-#: assets/src/settings/App.js:132
-msgid "Skipped (unknown or set in wp-config.php): %s"
-msgstr "Übersprungen (unbekannt oder in der wp-config.php festgelegt): %s"
+#: assets/src/settings/App.js:180
+msgid "Skipped (unknown, set in wp-config.php or an image of another site): %s"
+msgstr "Übersprungen (unbekannt, in der wp-config.php festgelegt oder ein Bild einer anderen Website): %s"
 
-#: assets/src/settings/App.js:174
+#: assets/src/settings/App.js:222
 msgid "This file is not a wp-toolbox settings file."
 msgstr "Diese Datei ist keine wp-toolbox-Einstellungsdatei."
 
-#: assets/src/settings/App.js:233
+#: assets/src/settings/App.js:288
 msgid "Reset this section to the defaults"
 msgstr "Diesen Abschnitt auf die Standardwerte zurücksetzen"
 
-#: assets/src/settings/App.js:261 assets/src/settings/App.js:262
+#: assets/src/settings/App.js:316 assets/src/settings/App.js:317
 msgid "Search settings"
 msgstr "Einstellungen durchsuchen"
 
-#: assets/src/settings/App.js:272
+#: assets/src/settings/App.js:327
 msgid "Export"
 msgstr "Exportieren"
 
-#: assets/src/settings/App.js:279
+#: assets/src/settings/App.js:334
 msgid "Import…"
 msgstr "Importieren …"
 
 #. translators: %s: list of setting names
-#: assets/src/settings/App.js:295
+#: assets/src/settings/App.js:350
 msgid "These entries in WPTB_SETTINGS (wp-config.php) are ignored because the setting doesn't exist or the value is invalid: %s"
 msgstr "Diese Einträge in WPTB_SETTINGS (wp-config.php) werden ignoriert, weil es die Einstellung nicht gibt oder der Wert ungültig ist: %s"
 
-#: assets/src/settings/App.js:319
+#: assets/src/settings/App.js:364
 msgid "Sections"
 msgstr "Abschnitte"
 
-#: assets/src/settings/App.js:335 assets/src/settings/App.js:341
+#: assets/src/settings/App.js:380 assets/src/settings/App.js:386
 msgid "Unsaved changes"
 msgstr "Ungespeicherte Änderungen"
 
-#: assets/src/settings/App.js:352
+#: assets/src/settings/App.js:397
 msgid "No settings match your search."
 msgstr "Keine Einstellung passt zu Ihrer Suche."
 
-#: assets/src/settings/App.js:372
+#: assets/src/settings/App.js:432
 msgid "Save changes"
 msgstr "Änderungen speichern"
 
-#: assets/src/settings/App.js:380
+#: assets/src/settings/App.js:440
 msgid "Discard changes"
 msgstr "Änderungen verwerfen"
 
 #. translators: %s: list of section names
-#: assets/src/settings/App.js:386
+#: assets/src/settings/App.js:446
 msgid "Unsaved changes: %s"
 msgstr "Ungespeicherte Änderungen: %s"
 
-#: assets/src/settings/Field.js:50
+#: assets/src/settings/Field.js:59
+msgid "Please enter a valid email address."
+msgstr "Bitte geben Sie eine gültige E-Mail-Adresse ein."
+
+#: assets/src/settings/Field.js:64
 msgid "Set in wp-config.php (WPTB_SETTINGS), so it can't be changed here."
 msgstr "In der wp-config.php (WPTB_SETTINGS) festgelegt, daher hier nicht änderbar."
 
-#: assets/src/settings/Field.js:57
+#: assets/src/settings/Field.js:71
 msgid "Why:"
 msgstr "Warum:"
 
-#: assets/src/settings/Field.js:61
+#: assets/src/settings/Field.js:75
 msgid "Keep in mind:"
 msgstr "Gut zu wissen:"
 
-#: assets/src/settings/Field.js:66
+#: assets/src/settings/Field.js:80
 msgid "How it works"
 msgstr "So funktioniert es"
 
-#: assets/src/settings/Field.js:182
+#: assets/src/settings/Field.js:199
 msgid "Default"
 msgstr "Standard"
 
-#: assets/src/settings/Field.js:202
+#: assets/src/settings/Field.js:219
 msgid "Clear"
 msgstr "Leeren"
 
-#: assets/src/settings/Field.js:242
+#: assets/src/settings/Field.js:259
 msgid "Use this image"
 msgstr "Dieses Bild verwenden"
 
-#: assets/src/settings/Field.js:261
+#: assets/src/settings/Field.js:278
 msgid "The selected image no longer exists."
 msgstr "Das ausgewählte Bild existiert nicht mehr."
 
-#: assets/src/settings/Field.js:273
+#: assets/src/settings/Field.js:290
 msgid "Replace image"
 msgstr "Bild ersetzen"
 
-#: assets/src/settings/Field.js:274
+#: assets/src/settings/Field.js:291
 msgid "Choose image"
 msgstr "Bild auswählen"
 
-#: assets/src/settings/Field.js:283
+#: assets/src/settings/Field.js:300
 msgid "Remove"
 msgstr "Entfernen"

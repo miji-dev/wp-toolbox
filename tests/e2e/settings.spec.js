@@ -103,6 +103,52 @@ test( 'search finds settings across sections', async ( { page } ) => {
 	await expect( app( page ).getByText( 'No settings match your search.' ) ).toBeVisible();
 } );
 
+test( 'search finds the options of a list', async ( { page } ) => {
+	await page.goto( PAGE );
+
+	await page.getByRole( 'searchbox', { name: 'Search settings' } ).fill( 'Welcome' );
+
+	await expect( setting( page, 'dashboard.hide_widgets' ) ).toBeVisible();
+} );
+
+test( 'redirecting emails needs a valid address', async ( { page } ) => {
+	await openSection( page, 'Environment' );
+	const address = setting( page, 'environment.mail_redirect_to' );
+	await expect( setting( page, 'environment.mail' ) ).toBeVisible();
+	await expect( address ).toHaveCount( 0 );
+
+	await setting( page, 'environment.mail' ).getByRole( 'radio', { name: /Send all emails to the address/ } ).check();
+	await expect( address ).toContainText( 'Please enter a valid email address.' );
+	await page.getByRole( 'button', { name: 'Save changes' } ).click();
+	await expect( app( page ).getByText( 'Not saved. Please correct: Redirect emails to' ) ).toBeInViewport();
+
+	await address.getByRole( 'textbox' ).fill( 'dev@example.org' );
+	await expect( address ).not.toContainText( 'Please enter a valid email address.' );
+	const [ request ] = await Promise.all( [
+		page.waitForRequest( ( r ) => r.method() === 'POST' && decodeURIComponent( r.url() ).includes( 'wptb/v1/settings' ) ),
+		page.getByRole( 'button', { name: 'Save changes' } ).click(),
+	] );
+	// only the changes, so nothing saved meanwhile in another tab is overwritten
+	expect( request.postDataJSON() ).toEqual( { values: { environment: { mail: 'redirect', mail_redirect_to: 'dev@example.org' } } } );
+	await expect( app( page ).getByText( 'Settings saved.' ) ).toBeInViewport();
+
+	await page.getByRole( 'button', { name: 'Reset this section to the defaults' } ).click();
+	await page.getByRole( 'button', { name: 'Save changes' } ).click();
+	await expect( address ).toHaveCount( 0 );
+	await expect( app( page ).getByText( 'Settings saved.' ) ).toBeVisible();
+} );
+
+test( 'follows links to a section and shows it from the top', async ( { page } ) => {
+	await openSection( page, 'Security' );
+	await page.evaluate( () => window.scrollTo( 0, document.body.scrollHeight ) );
+
+	await openSectionWithoutReload( page, 'Media' );
+	await expect( page.getByRole( 'heading', { name: 'Media', level: 2 } ) ).toBeInViewport();
+
+	await page.evaluate( () => ( window.location.hash = 'login' ) );
+	await expect( page.getByRole( 'heading', { name: 'Login', level: 2 } ) ).toBeVisible();
+} );
+
 test( 'export and import', async ( { page } ) => {
 	await page.goto( PAGE );
 

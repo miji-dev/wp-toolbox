@@ -26,10 +26,18 @@ const common = { __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
  * @param {string}                        props.moduleId
  * @param {Object}                        props.field    field description from PHP (Field::toArray)
  * @param {SettingValue}                  props.value
+ * @param {boolean}                       props.invalid  has to be corrected before saving
  * @param {boolean}                       props.locked   set in wp-config.php
  * @param {(value: SettingValue) => void} props.onChange
  */
-export default function Field( { moduleId, field, value, locked, onChange } ) {
+export default function Field( {
+	moduleId,
+	field,
+	value,
+	invalid,
+	locked,
+	onChange,
+} ) {
 	const id = `wptb-${ moduleId }-${ field.key }`;
 	const Control = CONTROLS[ field.type ];
 
@@ -42,9 +50,15 @@ export default function Field( { moduleId, field, value, locked, onChange } ) {
 				id={ id }
 				field={ field }
 				value={ value }
+				invalid={ invalid && ! locked }
 				disabled={ locked }
 				onChange={ onChange }
 			/>
+			{ invalid && ! locked && (
+				<p className="wptb-field__error" id={ `${ id }-error` }>
+					{ __( 'Please enter a valid email address.', 'wptb' ) }
+				</p>
+			) }
 			{ locked && (
 				<p className="wptb-field__locked">
 					{ __(
@@ -142,7 +156,7 @@ function MultiControl( { id, field, value, disabled, onChange } ) {
 	);
 }
 
-function TextFieldControl( { field, value, disabled, onChange } ) {
+function TextFieldControl( { id, field, value, invalid, disabled, onChange } ) {
 	return (
 		<TextControl
 			{ ...common }
@@ -150,6 +164,9 @@ function TextFieldControl( { field, value, disabled, onChange } ) {
 			help={ field.what }
 			value={ value ?? '' }
 			maxLength={ field.maxLength }
+			type={ field.pattern ? 'email' : 'text' }
+			aria-invalid={ invalid || undefined }
+			aria-errormessage={ invalid ? `${ id }-error` : undefined }
 			disabled={ disabled }
 			onChange={ onChange }
 		/>

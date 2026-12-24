@@ -193,4 +193,14 @@ final class SettingsTest extends WP_UnitTestCase {
 		$this->expectException(\InvalidArgumentException::class);
 		new Settings([new FakeModule('a', [Field::bool('x', false, 'L', 'What.', 'How.', 'Why.'), Field::bool('x', true, 'L', 'What.', 'How.', 'Why.')])]);
 	}
+
+	public function test_email_fields_reject_anything_but_one_address(): void {
+		$s = new Settings([new FakeModule('mail', [Field::email('to', 'To', 'W.', 'H.', 'Y.')])]);
+
+		$this->assertTrue($s->update(['mail' => ['to' => 'dev@example.org']]));
+		foreach (['dev', "dev@example.org\n", 'a@example.org, b@example.org'] as $invalid) {
+			$this->assertWPError($s->update(['mail' => ['to' => $invalid]]));
+		}
+		$this->assertSame('dev@example.org', $s->get('mail', 'to'));
+	}
 }

@@ -25,8 +25,12 @@
 	align-items: flex-end;
 }
 
-.wptb-notice {
-	margin: 0 0 16px;
+.wptb-notice.components-notice {
+	flex: 1 0 100%;
+	box-sizing: border-box;
+	max-height: 30vh;
+	margin: 0;
+	overflow: auto;
 }
 
 .wptb-layout {
@@ -84,6 +88,7 @@
 	flex-direction: column;
 	gap: 24px;
 	min-width: 0;
+	scroll-margin-top: 48px;
 }
 
 .wptb-module h2 {
@@ -138,6 +143,12 @@
 		margin: 4px 0 0;
 		font-size: 12px;
 	}
+}
+
+.wptb-field__error {
+	margin: 6px 0 0;
+	color: #b32d2e;
+	font-weight: 500;
 }
 
 .wptb-field__locked {

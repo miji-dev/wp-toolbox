@@ -9,6 +9,10 @@ import {
 	normalizeHex,
 	withoutStaleOptions,
 	defaultsOf,
+	changedValues,
+	isValid,
+	isVisible,
+	invalidFields,
 } from '../utils';
 
 const modules = [
@@ -71,6 +75,19 @@ describe( 'matchesSearch', () => {
 		);
 	} );
 
+	it( 'finds the options of a list and their explanations', () => {
+		const field = {
+			...media.fields[ 1 ],
+			options: [
+				{ value: 'a', label: 'Events and News', description: 'Feed' },
+				{ value: 'b', label: 'Other' },
+			],
+		};
+		expect( matchesSearch( media, field, 'events' ) ).toBe( true );
+		expect( matchesSearch( media, field, 'feed' ) ).toBe( true );
+		expect( matchesSearch( media, field, 'undefined' ) ).toBe( false );
+	} );
+
 	it( 'treats an empty query as a match', () => {
 		expect( matchesSearch( comments, comments.fields[ 0 ], '   ' ) ).toBe(
 			true
@@ -99,6 +116,81 @@ describe( 'changedModules', () => {
 		};
 
 		expect( changedModules( draft, saved ) ).toEqual( [ 'comments' ] );
+	} );
+} );
+
+describe( 'changedValues', () => {
+	it( 'contains only what changed, so other tabs and WP-CLI are not overwritten', () => {
+		const saved = {
+			comments: { disable: false },
+			media: { quality: 82, roles: [ 'a', 'b' ] },
+		};
+		const draft = {
+			comments: { disable: false },
+			media: { quality: 70, roles: [ 'b', 'a' ] },
+		};
+
+		expect( changedValues( draft, saved ) ).toEqual( {
+			media: { quality: 70 },
+		} );
+		expect( changedValues( saved, saved ) ).toEqual( {} );
+	} );
+} );
+
+describe( 'fields that depend on another one', () => {
+	const mail = {
+		id: 'environment',
+		fields: [
+			{ key: 'mail', type: 'choice', label: 'Emails' },
+			{
+				key: 'to',
+				type: 'text',
+				label: 'Redirect to',
+				pattern: '^([a-z]+@[a-z.]+)?$',
+				onlyWhen: { key: 'mail', value: 'redirect' },
+			},
+		],
+	};
+	const [ choice, to ] = mail.fields;
+	const invalid = ( values ) =>
+		invalidFields( { environment: values }, [ mail ] ).map(
+			( f ) => f.key
+		);
+
+	it( 'are shown only while they have an effect', () => {
+		expect( isVisible( choice, { mail: 'send', to: '' } ) ).toBe( true );
+		expect( isVisible( to, { mail: 'send', to: '' } ) ).toBe( false );
+		expect( isVisible( to, { mail: 'send', to: 'a@b.c' } ) ).toBe( false );
+		expect( isVisible( to, { mail: 'redirect', to: '' } ) ).toBe( true );
+	} );
+
+	it( 'stay visible with an invalid value, which could not be saved', () => {
+		expect( isVisible( to, { mail: 'send', to: 'nope' } ) ).toBe( true );
+	} );
+
+	it( 'need a value as soon as they have an effect', () => {
+		expect( invalid( { mail: 'redirect', to: '' } ) ).toEqual( [ 'to' ] );
+		expect( invalid( { mail: 'redirect', to: 'nope' } ) ).toEqual( [
+			'to',
+		] );
+		expect( invalid( { mail: 'redirect', to: 'a@b.c' } ) ).toEqual( [] );
+		expect( invalid( { mail: 'send', to: '' } ) ).toEqual( [] );
+		expect( invalid( { mail: 'send', to: 'nope' } ) ).toEqual( [ 'to' ] );
+	} );
+
+	it( 'does not complain about values set in wp-config.php', () => {
+		expect(
+			invalidFields(
+				{ environment: { mail: 'redirect', to: '' } },
+				[ mail ],
+				{ environment: [ 'to' ] }
+			)
+		).toEqual( [] );
+	} );
+
+	it( 'leaves fields without a pattern to the server', () => {
+		expect( isValid( choice, 5, {} ) ).toBe( true );
+		expect( isValid( to, 5, { mail: 'redirect' } ) ).toBe( false );
 	} );
 } );
 
@@ -143,15 +235,41 @@ describe( 'mergeValues', () => {
 	} );
 } );
 
+describe( 'importing images', () => {
+	const login = [
+		{ id: 'login', fields: [ { key: 'image', type: 'attachment' } ] },
+	];
+	const merge = ( image, sameSite ) =>
+		mergeValues(
+			{ login: { image: 3 } },
+			{ login: { image } },
+			login,
+			{},
+			sameSite
+		);
+
+	it( 'keeps the image from an export of the same site', () => {
+		expect( merge( 7, true ).values.login.image ).toBe( 7 );
+	} );
+
+	it( 'skips the image of another site: the number means another file here', () => {
+		const result = merge( 7, false );
+		expect( result.values.login.image ).toBe( 3 );
+		expect( result.ignored ).toEqual( [ 'login.image' ] );
+		expect( merge( 0, false ).values.login.image ).toBe( 0 );
+	} );
+} );
+
 describe( 'parseImport', () => {
 	it( 'accepts an export file and a plain settings object', () => {
 		expect(
 			parseImport(
 				'{"plugin":"wp-toolbox","settings":{"comments":{"disable":true}}}'
 			)
-		).toEqual( { comments: { disable: true } } );
+		).toEqual( { settings: { comments: { disable: true } }, site: null } );
 		expect( parseImport( '{"comments":{"disable":true}}' ) ).toEqual( {
-			comments: { disable: true },
+			settings: { comments: { disable: true } },
+			site: null,
 		} );
 	} );
 
@@ -170,17 +288,20 @@ describe( 'exportPayload', () => {
 		const payload = exportPayload(
 			{ comments: { disable: true }, media: { quality: 70, roles: [] } },
 			{ comments: [ 'disable' ] },
-			'4.0.0'
+			'4.0.0',
+			'https://example.org'
 		);
 
 		expect( payload ).toEqual( {
 			plugin: 'wp-toolbox',
 			version: '4.0.0',
+			site: 'https://example.org',
 			settings: { comments: {}, media: { quality: 70, roles: [] } },
 		} );
-		expect( parseImport( JSON.stringify( payload ) ) ).toEqual(
-			payload.settings
-		);
+		expect( parseImport( JSON.stringify( payload ) ) ).toEqual( {
+			settings: payload.settings,
+			site: 'https://example.org',
+		} );
 	} );
 } );
 

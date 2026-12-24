@@ -79,15 +79,13 @@ final class EnvironmentModule implements Module {
 				why: __('A staging copy contains real customers and form recipients. Without this, testing a form on staging sends real emails to real people.', 'wptb'),
 				sideEffects: __('Blocked emails are reported as sent, so forms don\'t show errors. Mail plugins that replace WordPress\' mail function entirely are not affected.', 'wptb'),
 			),
-			Field::text(
+			Field::email(
 				'mail_redirect_to',
-				'',
 				__('Redirect emails to', 'wptb'),
 				what: __('The address that receives all emails when "Send all emails to the address below" is chosen.', 'wptb'),
 				how: __('Used as the only recipient. If it isn\'t a valid email address, no emails are sent at all, never to the original recipients.', 'wptb'),
 				why: __('See what the site sends (and check it looks right) without anyone else receiving it.', 'wptb'),
-				maxLength: 254,
-			),
+			)->onlyWhen('mail', 'redirect'),
 		];
 	}
 
