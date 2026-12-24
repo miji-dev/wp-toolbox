@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wp toolbox 4.0.0-alpha.1\n"
 "Report-Msgid-Bugs-To: https://github.com/miji-dev/wp-toolbox/issues\n"
-"POT-Creation-Date: 2026-12-24T13:35:51+00:00\n"
+"POT-Creation-Date: 2026-12-24T13:38:23+00:00\n"
 "PO-Revision-Date: 2026-09-25 12:00+0200\n"
 "Last-Translator: Michael Stahl\n"
 "Language-Team: Michael Stahl\n"
@@ -1142,6 +1142,14 @@ msgstr "Die Einstellungen konnten nicht gespeichert werden."
 #, php-format
 msgid "%s has an invalid format."
 msgstr "%s hat ein ungültiges Format."
+
+#: src/Updater/GitHubUpdater.php:82
+msgid "The update could not be downloaded."
+msgstr "Das Update konnte nicht heruntergeladen werden."
+
+#: src/Updater/GitHubUpdater.php:86
+msgid "The downloaded update is not the file published on GitHub (wrong checksum) and was not installed. Check for updates again and retry."
+msgstr "Das heruntergeladene Update ist nicht die auf GitHub veröffentlichte Datei (falsche Prüfsumme) und wurde nicht installiert. Suche erneut nach Updates und versuche es noch einmal."
 
 #: assets/src/settings/App.js:97
 msgid "Settings saved."

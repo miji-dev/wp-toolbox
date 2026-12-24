@@ -19,6 +19,7 @@ final class Release {
 		public readonly bool $prerelease,
 		public readonly ?string $requiresPhp,
 		public readonly ?string $requiresWp,
+		public readonly ?string $sha256 = null,
 	) {
 	}
 
@@ -37,9 +38,11 @@ final class Release {
 		// the zip must be exactly where our release workflow puts it: no other host, repo, tag or path
 		$expected = 'https://github.com/' . $repo . '/releases/download/' . $tag . '/' . self::ASSET;
 		$package = null;
+		$digest = null;
 		foreach (is_array($data['assets'] ?? null) ? $data['assets'] : [] as $asset) {
 			if (is_array($asset) && ($asset['name'] ?? null) === self::ASSET && ($asset['browser_download_url'] ?? null) === $expected) {
 				$package = $expected;
+				$digest = $asset['digest'] ?? null;
 			}
 		}
 		if ($package === null) {
@@ -60,6 +63,7 @@ final class Release {
 			prerelease: ($data['prerelease'] ?? false) === true,
 			requiresPhp: self::requirement($notes, 'Requires PHP'),
 			requiresWp: self::requirement($notes, 'Requires at least'),
+			sha256: is_string($digest) && preg_match('/^sha256:([0-9a-f]{64})$/D', $digest, $hash) ? $hash[1] : null,
 		);
 	}
 
@@ -81,6 +85,7 @@ final class Release {
 			($data['prerelease'] ?? false) === true,
 			is_string($data['requiresPhp'] ?? null) ? $data['requiresPhp'] : null,
 			is_string($data['requiresWp'] ?? null) ? $data['requiresWp'] : null,
+			is_string($data['sha256'] ?? null) ? $data['sha256'] : null,
 		);
 	}
 
@@ -97,6 +102,7 @@ final class Release {
 			'prerelease' => $this->prerelease,
 			'requiresPhp' => $this->requiresPhp,
 			'requiresWp' => $this->requiresWp,
+			'sha256' => $this->sha256,
 		];
 	}
 

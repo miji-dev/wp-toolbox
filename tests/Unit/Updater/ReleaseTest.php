@@ -81,6 +81,40 @@ final class ReleaseTest extends TestCase {
 		];
 	}
 
+	/**
+	 * @dataProvider digests
+	 */
+	public function test_reads_the_checksum_of_the_zip(mixed $digest, ?string $expected): void {
+		$data = self::apiRelease();
+		$data['assets'][1]['digest'] = $digest;
+
+		$release = Release::fromGitHub($data, self::REPO);
+
+		$this->assertNotNull($release, 'a release without a usable checksum can still be installed');
+		$this->assertSame($expected, $release->sha256);
+		$this->assertEquals($release, Release::fromArray($release->toArray()), 'survives the cache');
+	}
+
+	public static function digests(): array {
+		$hash = str_repeat('0a', 32);
+
+		return [
+			'sha256' => ['sha256:' . $hash, $hash],
+			'missing' => [null, null],
+			'too short' => ['sha256:0a0a', null],
+			'other algorithm' => ['sha512:' . $hash, null],
+			'trailing newline' => ['sha256:' . $hash . "\n", null],
+			'not a string' => [['sha256'], null],
+		];
+	}
+
+	public function test_the_checksum_of_another_file_is_not_used(): void {
+		$data = self::apiRelease();
+		$data['assets'][0]['digest'] = 'sha256:' . str_repeat('0a', 32);
+
+		$this->assertNull(Release::fromGitHub($data, self::REPO)?->sha256);
+	}
+
 	public function test_rejects_non_array_input(): void {
 		$this->assertNull(Release::fromGitHub(['message' => 'API rate limit exceeded'], self::REPO));
 	}

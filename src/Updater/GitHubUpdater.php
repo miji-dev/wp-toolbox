@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Miji\Toolbox\Updater;
 
+use WP_Error;
+use WP_Upgrader;
+
 /**
  * Updates the plugin from GitHub releases through WordPress' own update mechanism.
  *
@@ -13,6 +16,7 @@ namespace Miji\Toolbox\Updater;
 final class GitHubUpdater {
 	private const CACHE_TTL = HOUR_IN_SECONDS;
 	private const FAILURE_TTL = HOUR_IN_SECONDS;
+	private const DOWNLOAD_TIMEOUT = 300;
 
 	public function __construct(
 		private readonly string $pluginFile,
@@ -24,6 +28,7 @@ final class GitHubUpdater {
 	public function register(): void {
 		add_filter('update_plugins_github.com', [$this, 'check'], 10, 3);
 		add_filter('plugins_api', [$this, 'info'], 20, 3);
+		add_filter('upgrader_pre_download', [$this, 'download'], 10, 3);
 		add_action('upgrader_process_complete', [$this, 'flush']);
 	}
 
@@ -49,7 +54,47 @@ final class GitHubUpdater {
 			'package' => $release->package,
 			'requires_php' => $release->requiresPhp,
 			'requires' => $release->requiresWp,
+			'sha256' => $release->sha256,
 		], static fn ($v): bool => $v !== null);
+	}
+
+	/**
+	 * Downloads our own package and refuses it if it isn't the file GitHub published with the release.
+	 *
+	 * The checksum comes from the offered update itself, not from latest(): a newer release may have
+	 * appeared since WordPress stored the offer.
+	 *
+	 * @param mixed $reply false, or what an earlier callback downloaded
+	 * @return mixed path of the downloaded file, an error, or $reply to let WordPress download
+	 */
+	public function download(mixed $reply, mixed $package, mixed $upgrader): mixed {
+		if ($reply !== false || !is_string($package) || !$upgrader instanceof WP_Upgrader) {
+			return $reply;
+		}
+		$sha256 = $this->offeredChecksum($package);
+		if ($sha256 === null) {
+			return $reply;
+		}
+
+		$upgrader->skin->feedback('downloading_package', $package);
+		$file = download_url($package, self::DOWNLOAD_TIMEOUT);
+		if (is_wp_error($file)) {
+			return new WP_Error('download_failed', __('The update could not be downloaded.', 'wptb'), $file->get_error_message());
+		}
+		if (!hash_equals($sha256, (string) hash_file('sha256', $file))) {
+			wp_delete_file($file);
+			return new WP_Error('wptb_checksum_mismatch', __('The downloaded update is not the file published on GitHub (wrong checksum) and was not installed. Check for updates again and retry.', 'wptb'));
+		}
+
+		return $file;
+	}
+
+	private function offeredChecksum(string $package): ?string {
+		$updates = get_site_transient('update_plugins');
+		$offers = is_object($updates) && isset($updates->response) && is_array($updates->response) ? $updates->response : [];
+		$offer = $offers[$this->pluginFile] ?? null;
+
+		return is_object($offer) && ($offer->package ?? null) === $package && is_string($offer->sha256 ?? null) ? $offer->sha256 : null;
 	}
 
 	/**

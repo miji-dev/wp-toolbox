@@ -105,6 +105,9 @@ final class GitHubUpdaterTest extends WP_UnitTestCase {
 	}
 
 	public function test_wordpress_offers_the_update(): void {
+		$data = ReleaseTest::apiRelease();
+		$data['assets'][1]['digest'] = 'sha256:' . str_repeat('0a', 32);
+		$this->response = [200, (string) wp_json_encode($data)];
 		$plugins = ['wp-toolbox/wp-toolbox.php' => ['Name' => 'wp toolbox', 'Version' => '4.0.0', 'UpdateURI' => 'https://github.com/miji-dev/wp-toolbox']];
 		wp_cache_set('plugins', ['' => $plugins], 'plugins');
 		delete_site_transient('update_plugins');
@@ -119,6 +122,7 @@ final class GitHubUpdaterTest extends WP_UnitTestCase {
 		$this->assertArrayHasKey(self::FILE, $transient->response);
 		$this->assertSame('4.1.0', $transient->response[self::FILE]->new_version);
 		$this->assertSame('https://github.com/miji-dev/wp-toolbox/releases/download/v4.1.0/wp-toolbox.zip', $transient->response[self::FILE]->package);
+		$this->assertSame(str_repeat('0a', 32), $transient->response[self::FILE]->sha256, 'WordPress keeps the checksum for the download');
 	}
 
 	public function test_details_popup_shows_the_release_notes_escaped(): void {
@@ -130,5 +134,94 @@ final class GitHubUpdaterTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString('<script>', $info->sections['changelog']);
 		$this->assertStringContainsString('&lt;script&gt;', $info->sections['changelog']);
 		$this->assertFalse(apply_filters('plugins_api', false, 'plugin_information', (object) ['slug' => 'akismet']));
+	}
+
+	private const PACKAGE = 'https://github.com/miji-dev/wp-toolbox/releases/download/v4.1.0/wp-toolbox.zip';
+
+	/** @var list<string> files the faked download was written to */
+	private array $downloaded = [];
+
+	/**
+	 * Offers an update as WordPress stores it and answers the download with $content.
+	 */
+	private function offerDownload(string $content, ?string $sha256, int $status = 200): void {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		$offer = (object) array_filter(['slug' => 'wp-toolbox', 'new_version' => '4.1.0', 'package' => self::PACKAGE, 'sha256' => $sha256]);
+		set_site_transient('update_plugins', (object) ['response' => [self::FILE => $offer]]);
+		$this->downloaded = [];
+		add_filter('pre_http_request', function ($pre, $args, $url) use ($content, $status) {
+			if ($url !== self::PACKAGE) {
+				return $pre;
+			}
+			file_put_contents($args['filename'], $content);
+			$this->downloaded[] = $args['filename'];
+			return ['headers' => [], 'body' => '', 'response' => ['code' => $status, 'message' => 'x'], 'cookies' => [], 'filename' => $args['filename']];
+		}, 10, 3);
+	}
+
+	private function download(string $package = self::PACKAGE): mixed {
+		$upgrader = new \WP_Upgrader(new \Automatic_Upgrader_Skin());
+		$upgrader->init();
+		return $upgrader->download_package($package);
+	}
+
+	public function test_the_offered_update_carries_the_checksum(): void {
+		$data = ReleaseTest::apiRelease();
+		$data['assets'][1]['digest'] = 'sha256:' . str_repeat('0a', 32);
+		$this->response = [200, (string) wp_json_encode($data)];
+
+		$this->assertSame(str_repeat('0a', 32), $this->check()['sha256']);
+	}
+
+	public function test_no_checksum_is_offered_when_github_names_none(): void {
+		$this->assertArrayNotHasKey('sha256', $this->check());
+	}
+
+	public function test_a_package_with_the_right_checksum_is_installed(): void {
+		$this->offerDownload('the zip', hash('sha256', 'the zip'));
+
+		$file = $this->download();
+
+		$this->assertIsString($file);
+		$this->assertStringEqualsFile($file, 'the zip');
+		$this->assertCount(1, $this->downloaded);
+		wp_delete_file($file);
+	}
+
+	public function test_a_package_with_a_wrong_checksum_is_refused_and_deleted(): void {
+		$this->offerDownload('tampered', hash('sha256', 'the zip'));
+
+		$result = $this->download();
+
+		$this->assertWPError($result);
+		$this->assertSame('wptb_checksum_mismatch', $result->get_error_code());
+		$this->assertCount(1, $this->downloaded);
+		$this->assertFileDoesNotExist($this->downloaded[0]);
+	}
+
+	public function test_a_failed_download_reports_an_error(): void {
+		$this->offerDownload('not found', hash('sha256', 'the zip'), 404);
+
+		$result = $this->download();
+
+		$this->assertWPError($result);
+		$this->assertSame('download_failed', $result->get_error_code());
+	}
+
+	public function test_without_a_checksum_wordpress_downloads_as_usual(): void {
+		$this->offerDownload('the zip', null);
+
+		$this->assertFalse(apply_filters('upgrader_pre_download', false, self::PACKAGE, new \WP_Upgrader(), []));
+	}
+
+	public function test_other_downloads_are_left_alone(): void {
+		$this->offerDownload('the zip', hash('sha256', 'the zip'));
+		$upgrader = new \WP_Upgrader();
+
+		$this->assertFalse(apply_filters('upgrader_pre_download', false, 'https://downloads.wordpress.org/plugin/x.zip', $upgrader, []));
+		$this->assertSame('/tmp/own.zip', apply_filters('upgrader_pre_download', '/tmp/own.zip', self::PACKAGE, $upgrader, []), 'another plugin already delivered the file');
+		delete_site_transient('update_plugins');
+		$this->assertFalse(apply_filters('upgrader_pre_download', false, self::PACKAGE, $upgrader, []));
+		$this->assertSame([], $this->downloaded);
 	}
 }
