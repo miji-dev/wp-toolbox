@@ -39,7 +39,7 @@ final class HiddenBlocks {
 	}
 
 	public function enqueueEditorScript(): void {
-		wp_register_script($this->handle, false, ['wp-blocks', 'wp-dom-ready'], false, true);
+		wp_register_script($this->handle, false, ['wp-blocks', 'wp-dom-ready'], null, true);
 		wp_add_inline_script($this->handle, sprintf(
 			'wp.domReady(function () { %s.forEach(function (name) { if (wp.blocks.getBlockType(name)) { wp.blocks.unregisterBlockType(name); } }); });',
 			wp_json_encode($this->names()),

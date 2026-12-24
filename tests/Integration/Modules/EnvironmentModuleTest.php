@@ -92,6 +92,12 @@ final class EnvironmentModuleTest extends WP_UnitTestCase {
 		$this->assertNotFalse(has_action('admin_bar_menu', [$this->module('staging', ['badge' => 'non_production']), 'addBadge']));
 	}
 
+	public function test_badge_is_at_the_start_of_the_toolbar(): void {
+		$module = $this->module('staging', ['badge' => 'all']);
+
+		$this->assertSame(1, has_action('admin_bar_menu', [$module, 'addBadge']), 'after the menu button (0), before the WordPress logo and site name (10 and later), so it is visible first');
+	}
+
 	/**
 	 * @testWith ["wp_enqueue_scripts"]
 	 *           ["admin_enqueue_scripts"]

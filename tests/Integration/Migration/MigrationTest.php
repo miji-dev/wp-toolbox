@@ -190,6 +190,31 @@ final class MigrationTest extends WP_UnitTestCase {
 		$this->assertSame(0, $this->settings->get('login', 'logo_image'));
 	}
 
+	public function test_the_stored_logo_is_the_image_that_was_checked(): void {
+		$logo = $this->image();
+		$this->loadLegacyInstall(['Logo_media' => "$logo.5"]);
+
+		$this->migration()->run();
+
+		$this->assertSame('custom', $this->settings->get('login', 'logo'));
+		$this->assertSame($logo, $this->settings->get('login', 'logo_image'));
+	}
+
+	public function test_a_post_type_with_a_number_as_name_keeps_the_classic_editor_too(): void {
+		register_post_type('2024', ['public' => true, 'show_in_rest' => true]);
+		try {
+			$this->loadLegacyInstall();
+
+			$this->migration()->run();
+
+			$types = $this->settings->strings('editor', 'classic_editor_for');
+			$this->assertContains('2024', $types);
+			$this->assertContains('page', $types);
+		} finally {
+			unregister_post_type('2024');
+		}
+	}
+
 	public function test_locked_settings_are_not_overwritten(): void {
 		$this->settings = new Settings(Plugin::modules(), ['comments' => ['disable' => false]]);
 		$this->loadLegacyInstall();

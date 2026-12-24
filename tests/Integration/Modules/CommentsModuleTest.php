@@ -415,4 +415,10 @@ final class CommentsModuleTest extends WP_UnitTestCase {
 		$this->assertSame([], get_comments([]));
 		$this->assertSame(0, get_comments(['count' => true]));
 	}
+
+	public function test_comment_feeds_are_blocked_before_wordpress_redirects(): void {
+		$this->enable();
+
+		$this->assertSame(0, has_action('template_redirect', [$this->module, 'blockCommentFeeds']), 'before redirect_canonical (10), which would redirect instead of answering 404');
+	}
 }

@@ -26,10 +26,8 @@ export function matchesSearch( module, field, query ) {
 		field.how,
 		field.why,
 		field.sideEffects,
-		...( field.options ?? [] ).flatMap( ( o ) => [
-			o.label,
-			o.description,
-		] ),
+		...( field.options?.flatMap( ( o ) => [ o.label, o.description ] ) ??
+			[] ),
 	]
 		.join( ' ' )
 		.toLowerCase();
@@ -277,15 +275,15 @@ export function withoutStaleOptions( values, modules ) {
 
 /**
  * @param {Object}   module
- * @param {Object}   current current values of the module
- * @param {string[]} locked  locked keys of the module
+ * @param {Object}   current  current values of the module
+ * @param {string[]} [locked] locked keys of the module
  * @return {Object} default values, locked ones unchanged
  */
-export function defaultsOf( module, current, locked = [] ) {
+export function defaultsOf( module, current, locked ) {
 	return Object.fromEntries(
 		module.fields.map( ( f ) => [
 			f.key,
-			locked.includes( f.key ) ? current[ f.key ] : f.default,
+			locked?.includes( f.key ) ? current[ f.key ] : f.default,
 		] )
 	);
 }

@@ -175,4 +175,18 @@ final class ElementorModuleTest extends WP_UnitTestCase {
 
 		$this->assertNull($bar->get_node('edit'));
 	}
+
+	/**
+	 * @testWith ["page_row_actions"]
+	 *           ["post_row_actions"]
+	 */
+	public function test_the_link_other_plugins_add_late_is_replaced_too(string $hook): void {
+		$this->enable();
+		// added after the module, so only its priority puts it in front
+		add_filter($hook, static fn (array $actions): array => $actions + ['edit_with_elementor' => 'x'], 98);
+
+		$actions = apply_filters($hook, ['edit' => 'e'], get_post($this->built));
+
+		$this->assertSame(['edit'], array_keys($actions));
+	}
 }

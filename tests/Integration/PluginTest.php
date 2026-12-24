@@ -47,7 +47,7 @@ final class PluginTest extends WP_UnitTestCase {
 
 	public function test_the_setting_is_registered_on_init(): void {
 		$this->assertSame(10, has_action('init', [$this->plugin->settings(), 'registerSetting']));
-		$this->assertArrayHasKey(Settings::OPTION, get_registered_settings());
+		$this->assertSame('object', get_registered_settings()[Settings::OPTION]['type'] ?? null, 'for code that reads the registry');
 	}
 
 	public function test_settings_of_unavailable_modules_are_still_part_of_the_schema(): void {

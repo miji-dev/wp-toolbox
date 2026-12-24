@@ -101,6 +101,12 @@ describe( 'matchesSearch', () => {
 		).toBe( false );
 	} );
 
+	it( 'finds nothing extra for a field without options', () => {
+		expect(
+			matchesSearch( comments, comments.fields[ 0 ], 'stryker' )
+		).toBe( false );
+	} );
+
 	it( 'treats an empty query as a match', () => {
 		expect( matchesSearch( comments, comments.fields[ 0 ], '   ' ) ).toBe(
 			true

@@ -30,7 +30,7 @@ final class SettingsController {
 	public function registerRoutes(): void {
 		register_rest_route(self::NAMESPACE, self::ROUTE, [
 			[
-				'methods' => WP_REST_Server::READABLE,
+				// GET, the default
 				'callback' => [$this, 'read'],
 				'permission_callback' => [$this, 'canManage'],
 			],

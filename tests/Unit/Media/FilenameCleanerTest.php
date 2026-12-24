@@ -7,6 +7,8 @@ namespace Miji\Toolbox\Tests\Unit\Media;
 use Miji\Toolbox\Modules\Media\FilenameCleaner;
 use PHPUnit\Framework\TestCase;
 
+require_once dirname(__DIR__, 2) . '/Support/without-intl.php';
+
 final class FilenameCleanerTest extends TestCase {
 	/**
 	 * @dataProvider names
@@ -97,6 +99,15 @@ final class FilenameCleanerTest extends TestCase {
 		// counted in characters, so that none is cut in half
 		$emojis = str_repeat('🎉', 60);
 		$this->assertSame("zhong$emojis.jpg", FilenameCleaner::transliterate("中$emojis.jpg"));
+	}
+
+	public function test_without_the_intl_extension_other_scripts_are_left_as_they_are(): void {
+		$GLOBALS['wptb_without_intl'] = true;
+		try {
+			$this->assertSame('Groesse Отчёт.pdf', FilenameCleaner::transliterate('Größe Отчёт.pdf'));
+		} finally {
+			unset($GLOBALS['wptb_without_intl']);
+		}
 	}
 
 	private function requireTransliterator(): void {

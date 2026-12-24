@@ -130,4 +130,12 @@ final class CatalogueTest extends WP_UnitTestCase {
 		}
 		$this->assertSame([], (new Settings(Plugin::modules(), $off))->invalidOverrides());
 	}
+
+	public function test_every_module_except_elementor_is_always_available(): void {
+		foreach (Plugin::modules() as $module) {
+			if ($module->id() !== 'elementor') {
+				$this->assertTrue($module->isAvailable(), $module->id());
+			}
+		}
+	}
 }

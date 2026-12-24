@@ -4,5 +4,5 @@
 	"mutate": ["assets/src/settings/utils.js"],
 	"tempDirName": "build/stryker-tmp",
 	"reporters": ["clear-text", "progress"],
-	"thresholds": { "high": 99, "low": 98, "break": 98 }
+	"thresholds": { "high": 100, "low": 100, "break": 100 }
 }

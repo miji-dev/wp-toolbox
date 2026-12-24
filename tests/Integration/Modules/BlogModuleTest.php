@@ -567,4 +567,10 @@ final class BlogModuleTest extends WP_UnitTestCase {
 		$this->assertCount(1, apply_filters('wpseo_sitemap_exclude_author', [new \WP_User()]));
 		$this->assertTrue(apply_filters('wpseo_sitemap_exclude_taxonomy', true, 'category'), 'an exclusion by someone else stays');
 	}
+
+	public function test_content_types_are_hidden_right_after_wordpress_registered_them(): void {
+		$this->enable(['disable_posts' => true]);
+
+		$this->assertSame(1, has_action('init', [$this->module, 'hideContentTypes']), 'core registers on init 0; plugins on init 10 already see the hidden types');
+	}
 }

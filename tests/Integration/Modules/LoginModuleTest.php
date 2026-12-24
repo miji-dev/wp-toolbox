@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Miji\Toolbox\Tests\Integration\Modules;
 
 use Miji\Toolbox\Modules\Login\LoginModule;
+use Miji\Toolbox\Settings\Field;
 use Miji\Toolbox\Settings\Settings;
 use Miji\Toolbox\Tests\Support\DefaultsOff;
+use Miji\Toolbox\Tests\Support\FakeModule;
 use WP_UnitTestCase;
 
 final class LoginModuleTest extends WP_UnitTestCase {
@@ -68,6 +70,14 @@ final class LoginModuleTest extends WP_UnitTestCase {
 		$this->assertStringContainsString('height:107px', $css, '320 px wide, keeps the 3:1 ratio');
 	}
 
+	public function test_a_logo_number_saved_as_text_is_used(): void {
+		$logo = $this->image(100, 100);
+		set_theme_mod('custom_logo', (string) $logo);
+		$this->enable(['logo' => 'site']);
+
+		$this->assertStringContainsString(wp_get_attachment_url($logo), $this->css());
+	}
+
 	public function test_block_theme_site_logo_is_used(): void {
 		$logo = $this->image(100, 100);
 		update_option('site_logo', $logo);
@@ -91,6 +101,15 @@ final class LoginModuleTest extends WP_UnitTestCase {
 		$this->enable(['logo' => 'site']);
 
 		$this->assertStringNotContainsString('background-image', $this->css());
+	}
+
+	public function test_a_theme_logo_that_is_no_image_number_falls_back_to_the_site_icon(): void {
+		$icon = $this->image(512, 512, 'icon.png');
+		update_option('site_icon', $icon);
+		set_theme_mod('custom_logo', '0.5');
+		$this->enable(['logo' => 'site']);
+
+		$this->assertStringContainsString(wp_get_attachment_url($icon), $this->css());
 	}
 
 	public function test_a_chosen_image_is_used(): void {
@@ -227,5 +246,25 @@ final class LoginModuleTest extends WP_UnitTestCase {
 		$this->enable(['background_color' => 'red;}</style><script>']);
 
 		$this->assertStringNotContainsString('script', $this->css());
+	}
+
+	/**
+	 * Second line of defence: the colour ends up in a <style> block, so it is checked even if the settings didn't.
+	 *
+	 * @testWith ["x#123456"]
+	 *           ["#123456}</style><script>alert(1)</script>"]
+	 */
+	public function test_a_colour_the_settings_let_through_is_not_printed(string $colour): void {
+		$unchecked = new FakeModule('login', [
+			Field::text('logo', 'wordpress', 'Logo', 'W.', 'H.', 'Y.'),
+			Field::text('logo_image', '', 'Image', 'W.', 'H.', 'Y.'),
+			Field::text('background_color', '', 'Colour', 'W.', 'H.', 'Y.'),
+			Field::bool('logo_links_home', false, 'Link', 'W.', 'H.', 'Y.'),
+			Field::bool('hide_language_switcher', false, 'Switcher', 'W.', 'H.', 'Y.'),
+		]);
+
+		$this->module->register(new Settings([$unchecked], ['login' => ['background_color' => $colour]]));
+
+		$this->assertSame('', $this->css());
 	}
 }

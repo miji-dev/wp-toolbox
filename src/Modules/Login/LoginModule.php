@@ -89,7 +89,9 @@ final class LoginModule implements Module {
 		$logo = $settings->get('login', 'logo');
 		$this->logo = is_string($logo) ? $logo : 'site';
 		$image = $settings->get('login', 'logo_image');
-		$this->logoImage = is_int($image) ? $image : 0;
+		if (is_int($image)) {
+			$this->logoImage = $image;
+		}
 		$background = $settings->get('login', 'background_color');
 		// the schema already guarantees this; checked again because it ends up in a <style> block
 		$this->background = is_string($background) && preg_match('/^#[0-9a-fA-F]{6}\z/', $background) ? $background : '';
@@ -113,7 +115,7 @@ final class LoginModule implements Module {
 		if ($logo !== null) {
 			[$url, $width, $height] = $logo;
 			$boxHeight = $width > 0 && $height > 0 ? min(self::LOGO_MAX_HEIGHT, (int) round(self::LOGO_WIDTH * $height / $width)) : self::LOGO_MAX_HEIGHT;
-			$css .= sprintf(
+			$css = sprintf(
 				'.login h1 a{background-image:url("%s");background-size:contain;background-position:center;width:%dpx;max-width:100%%;height:%dpx}',
 				$url,
 				self::LOGO_WIDTH,
@@ -137,7 +139,8 @@ final class LoginModule implements Module {
 			return null;
 		}
 		$id = $this->logo === 'custom' ? $this->logoImage : $this->siteLogo();
-		if ($id <= 0 || !wp_attachment_is_image($id)) {
+		// without an image, wp_attachment_is_image() would look at the current post
+		if (!$id || !wp_attachment_is_image($id)) {
 			return null;
 		}
 
@@ -150,16 +153,16 @@ final class LoginModule implements Module {
 		if ($url === '') {
 			return null;
 		}
-		return [$url, (int) $src[1], (int) $src[2]];
+		return [$url, $src[1], $src[2]];
 	}
 
-	private function siteLogo(): int {
+	private function siteLogo(): ?int {
 		// the theme mod also returns the block themes' "site_logo" option (core filter)
 		$logo = get_theme_mod('custom_logo');
 		if (is_numeric($logo) && (int) $logo > 0) {
 			return (int) $logo;
 		}
 		$icon = get_option('site_icon');
-		return is_numeric($icon) ? (int) $icon : 0;
+		return is_numeric($icon) ? (int) $icon : null;
 	}
 }

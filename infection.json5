@@ -2,9 +2,24 @@
 	"$schema": "vendor/infection/infection/resources/schema.json",
 	"source": { "directories": ["src"] },
 	"timeout": 60,
-	// what is left are changes without a visible effect, mostly hook priorities; raise it when the score rises
-	"minCoveredMsi": 95,
+	// every change has to be noticed; the only exceptions are listed under "mutators"
+	"minMsi": 100,
+	"minCoveredMsi": 100,
 	"tmpDir": "build/infection",
 	"logs": { "text": "build/infection/infection.log", "summary": "build/infection/summary.log" },
-	"mutators": { "@default": true }
+	"mutators": {
+		"@default": true,
+		// Hook registrations only. That each hook is tested at all is still checked, by the mutators that remove the call.
+		"IncrementInteger": {
+			"ignoreSourceCodeByRegex": [
+				// default priority: the order doesn't matter
+				"add_(filter|action)\\(.*, 10(, \\d)?\\);",
+				// one more argument than the callback takes: PHP drops it
+				"add_(filter|action)\\(.*, \\d+, \\d\\);"
+			]
+		},
+		"DecrementInteger": {
+			"ignoreSourceCodeByRegex": ["add_(filter|action)\\(.*, 10(, \\d)?\\);"]
+		}
+	}
 }

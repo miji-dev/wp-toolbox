@@ -176,7 +176,8 @@ final class SettingsTool {
 				if (!ctype_digit($input)) {
 					throw new InvalidArgumentException("$setting takes the number (ID) of an image in the media library, or 0 for none.");
 				}
-				return (int) $input;
+				// no cast needed: validating turns the number into an integer, like every other value
+				// no break
 			default:
 				if ($field->pattern !== null && (!rest_validate_json_schema_pattern($field->pattern, $input) || str_ends_with($input, "\n"))) {
 					throw new InvalidArgumentException("$setting takes one email address, or an empty value for none.");
@@ -209,6 +210,10 @@ final class SettingsTool {
 
 	private static function format(mixed $value): string {
 		// switches, numbers and lists read like their JSON; text is shown without quotes
-		return is_string($value) ? $value : (string) wp_json_encode($value);
+		if (is_string($value)) {
+			return $value;
+		}
+		$json = wp_json_encode($value);
+		return is_string($json) ? $json : '';
 	}
 }

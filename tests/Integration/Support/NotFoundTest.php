@@ -7,6 +7,8 @@ namespace Miji\Toolbox\Tests\Integration\Support;
 use Miji\Toolbox\Support\NotFound;
 use WP_UnitTestCase;
 
+require_once dirname(__DIR__, 2) . '/Support/record-nocache-headers.php';
+
 final class NotFoundTest extends WP_UnitTestCase {
 	public function test_turns_the_request_into_a_404(): void {
 		$this->go_to(home_url('/?feed=rss2'));
@@ -49,5 +51,15 @@ final class NotFoundTest extends WP_UnitTestCase {
 		$this->assertFalse(apply_filters('redirect_canonical', get_permalink($page), home_url('/some-page/embed/')));
 		$this->assertFalse(apply_filters('do_redirect_guess_404_permalink', true));
 		$this->assertNull(redirect_canonical(home_url('/some-page/embed/'), false));
+	}
+
+	public function test_the_404_is_not_cached(): void {
+		$this->go_to(home_url('/'));
+		unset($GLOBALS['wptb_nocache_headers']);
+
+		NotFound::send();
+
+		$this->assertSame(1, $GLOBALS['wptb_nocache_headers'] ?? 0, 'browsers and caches must not keep the 404');
+		unset($GLOBALS['wptb_nocache_headers']);
 	}
 }

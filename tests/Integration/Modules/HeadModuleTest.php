@@ -145,4 +145,10 @@ final class HeadModuleTest extends WP_UnitTestCase {
 		$this->assertNotFalse(has_action('wp_head', 'print_emoji_detection_script'));
 		$this->assertFalse(has_action('wp_head', 'rsd_link'));
 	}
+
+	public function test_embed_pages_are_blocked_before_wordpress_redirects(): void {
+		$this->enable(['disable_embeds' => true]);
+
+		$this->assertSame(0, has_action('template_redirect', [$this->module, 'blockEmbedPages']), 'before redirect_canonical (10), which would redirect instead of answering 404');
+	}
 }

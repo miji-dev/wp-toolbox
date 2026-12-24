@@ -46,16 +46,16 @@ final class Plugin {
 	 * other plugins and the theme are set up, and post types registered at the default priority come later.
 	 */
 	public static function boot(string $file, bool $multisite): void {
-		load_plugin_textdomain('wptb', false, dirname(plugin_basename($file)) . '/languages');
+		load_plugin_textdomain('wptb', plugin_rel_path: dirname(plugin_basename($file)) . '/languages');
 
 		if ($multisite) {
 			(new MultisiteNotice())->register();
 			return;
 		}
 
-		$overrides = defined('WPTB_SETTINGS') && is_array(WPTB_SETTINGS) ? WPTB_SETTINGS : [];
+		$overrides = defined('WPTB_SETTINGS') ? WPTB_SETTINGS : [];
 
-		$plugin = new self(self::modules(), $overrides);
+		$plugin = new self(self::modules(), is_array($overrides) ? $overrides : []);
 		$plugin->register();
 		(new SettingsController($plugin->settings))->register();
 		(new SettingsPage($plugin->settings, $file))->register();
@@ -68,11 +68,8 @@ final class Plugin {
 			\WP_CLI::add_command('toolbox settings', new SettingsCommand(new SettingsTool($plugin->settings, self::VERSION)));
 		}
 
-		(new GitHubUpdater(
-			plugin_basename($file),
-			self::REPO,
-			beta: defined('WPTB_UPDATE_CHANNEL') && WPTB_UPDATE_CHANNEL === 'beta',
-		))->register();
+		$channel = defined('WPTB_UPDATE_CHANNEL') ? WPTB_UPDATE_CHANNEL : 'stable';
+		(new GitHubUpdater(plugin_basename($file), self::REPO, beta: $channel === 'beta'))->register();
 	}
 
 	/**

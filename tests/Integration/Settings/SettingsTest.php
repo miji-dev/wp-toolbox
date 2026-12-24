@@ -251,4 +251,33 @@ final class SettingsTest extends WP_UnitTestCase {
 		}
 		$this->assertSame('dev@example.org', $s->get('mail', 'to'));
 	}
+
+	public function test_a_list_default_with_other_keys_and_values_still_gives_a_list_of_strings(): void {
+		$s = new Settings([new FakeModule('media', [
+			Field::multi('roles', static fn (): array => ['editor' => 'Editor'], [3 => 7, 5 => 'editor'], 'Roles', 'W.', 'H.', 'Y.'),
+		])]);
+
+		$this->assertSame(['editor'], $s->strings('media', 'roles'));
+	}
+
+	public function test_stored_values_are_only_checked_again_after_they_changed(): void {
+		update_option(Settings::OPTION, ['comments' => ['mode' => '500']]);
+		$s = $this->settings();
+		$rejected = 0;
+		// every rejection of a stored value creates a WP_Error
+		add_action('wp_error_added', static function () use (&$rejected): void {
+			$rejected++;
+		});
+
+		$s->get('comments', 'mode');
+		$first = $rejected;
+		$s->get('comments', 'mode');
+		$s->get('comments', 'disable');
+
+		$this->assertGreaterThan(0, $first);
+		$this->assertSame($first, $rejected, 'settings are read many times per request');
+
+		update_option(Settings::OPTION, ['comments' => ['mode' => '301']]);
+		$this->assertSame('301', $s->get('comments', 'mode'));
+	}
 }

@@ -80,6 +80,14 @@ final class MediaModuleTest extends WP_UnitTestCase {
 		$this->assertSame('mein-bild.jpg', apply_filters('sanitize_file_name', 'Mein Bild.JPG', ''));
 	}
 
+	public function test_names_changed_by_other_plugins_are_cleaned_too(): void {
+		$this->enable(['clean_filenames' => true]);
+		// added after the module, so only its priority puts it in front of the cleaning
+		add_filter('sanitize_file_name', static fn (string $name): string => 'Büro ' . $name, 19);
+
+		$this->assertSame('buero-bild.jpg', sanitize_file_name('Bild.jpg'));
+	}
+
 	public function test_cleaning_keeps_working_after_another_filter_failed(): void {
 		$this->enable(['clean_filenames' => true]);
 		$failing = static function (): never {

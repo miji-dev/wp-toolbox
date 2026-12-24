@@ -51,7 +51,7 @@ final class SettingsPage {
 		wp_enqueue_script(self::HANDLE, $url . 'settings.js', $deps, $version, true);
 		wp_set_script_translations(self::HANDLE, 'wptb', plugin_dir_path($this->pluginFile) . 'languages');
 		// JSON_HEX_TAG: labels and translations can't close the <script> element
-		wp_add_inline_script(self::HANDLE, 'window.wptbSettings = ' . wp_json_encode($this->data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ';', 'before');
+		wp_add_inline_script(self::HANDLE, 'window.wptbSettings = ' . wp_json_encode($this->data(), JSON_HEX_TAG | JSON_HEX_AMP) . ';', 'before');
 
 		wp_enqueue_style('wp-components');
 		if (is_readable($dir . 'settings.css')) {

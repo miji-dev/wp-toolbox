@@ -317,4 +317,25 @@ final class GitHubUpdaterTest extends WP_UnitTestCase {
 		$this->assertFalse(apply_filters('upgrader_pre_download', false, self::PACKAGE, $upgrader, []));
 		$this->assertSame([], $this->downloaded);
 	}
+
+	public function test_github_is_not_waited_for_longer_than_ten_seconds(): void {
+		$timeout = null;
+		add_filter('pre_http_request', static function (mixed $pre, array $args) use (&$timeout): mixed {
+			$timeout = $args['timeout'];
+			return $pre;
+		}, 11, 2);
+
+		$this->check();
+
+		$this->assertSame(10, $timeout);
+	}
+
+	public function test_the_details_of_this_plugin_win_over_an_earlier_answer(): void {
+		// e.g. a plugin that answers for every slug; registered after the updater, so only the priority puts it first
+		add_filter('plugins_api', static fn (): object => (object) ['name' => 'someone else'], 19);
+
+		$info = apply_filters('plugins_api', false, 'plugin_information', (object) ['slug' => 'wp-toolbox']);
+
+		$this->assertSame('wp toolbox', $info->name);
+	}
 }
