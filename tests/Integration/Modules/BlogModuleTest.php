@@ -445,6 +445,78 @@ final class BlogModuleTest extends WP_UnitTestCase {
 	}
 
 
+	// --- random posts (WordPress 7.2+) --------------------------------------------------------------
+
+	/**
+	 * @dataProvider randomAddresses
+	 */
+	public function test_random_addresses_are_not_found(string $path): void {
+		$this->set_permalink_structure('/%postname%/');
+		$this->enable(['disable_random' => true]);
+
+		$this->go_to(home_url($path));
+
+		$this->assertTrue(is_404());
+		$this->assertFalse(has_action('template_redirect', 'wp_random_content_redirect'));
+	}
+
+	/**
+	 * @dataProvider randomAddresses
+	 */
+	public function test_random_addresses_lead_to_a_post_when_not_disabled(string $path): void {
+		$this->set_permalink_structure('/%postname%/');
+		$this->enable([]);
+
+		$this->go_to(home_url($path));
+
+		$this->assertFalse(is_404());
+		$this->assertSame(100, has_action('template_redirect', 'wp_random_content_redirect'));
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public static function randomAddresses(): array {
+		return [
+			'any post' => ['/random/'],
+			'of a category' => ['/random/category/news/'],
+			'of an author' => ['/random/author/secret-login/'],
+			'with a parameter' => ['/random/?random=2'],
+		];
+	}
+
+	public function test_a_random_parameter_is_ignored_when_random_posts_are_disabled(): void {
+		$this->set_permalink_structure('/%postname%/');
+		$this->enable(['disable_random' => true]);
+
+		$this->go_to(home_url('/?random=123'));
+		$this->assertTrue(is_home());
+		$this->assertFalse(has_action('template_redirect', 'wp_random_content_redirect'));
+
+		$this->go_to(home_url('/category/news/?random=123'));
+		$this->assertTrue(is_category('news'));
+		$this->assertFalse(has_action('template_redirect', 'wp_random_content_redirect'));
+	}
+
+	public function test_a_page_called_random_stays(): void {
+		$this->set_permalink_structure('/%postname%/');
+		$page = self::factory()->post->create(['post_type' => 'page', 'post_name' => 'random']);
+		$this->enable(['disable_random' => true]);
+
+		$this->go_to(home_url('/random/'));
+
+		$this->assertTrue(is_page($page));
+	}
+
+	public function test_a_random_parameter_is_ignored_with_plain_permalinks(): void {
+		$this->set_permalink_structure('');
+		$this->enable(['disable_random' => true]);
+
+		$this->go_to(home_url('/?random=1'));
+
+		$this->assertTrue(is_home());
+		$this->assertFalse(has_action('template_redirect', 'wp_random_content_redirect'));
+	}
 
 	// --- texts ---------------------------------------------------------------------------------------
 

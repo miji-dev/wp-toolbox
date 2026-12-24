@@ -9,6 +9,7 @@ use Miji\Toolbox\Settings\Field;
 use Miji\Toolbox\Settings\Settings;
 use Miji\Toolbox\Support\HiddenBlocks;
 use Miji\Toolbox\Support\NotFound;
+use WP;
 use WP_Post_Type;
 use WP_Query;
 use WP_Taxonomy;
@@ -103,6 +104,15 @@ final class BlogModule implements Module {
 				how: __('Answers every feed request with 404 and removes the feed link tags that WordPress prints in the page header.', 'wptb'),
 				why: __('Feeds are only useful if people subscribe to a blog. Otherwise they are another copy of your content for scrapers.', 'wptb'),
 			),
+			Field::bool(
+				'disable_random',
+				false,
+				__('Disable random posts', 'wptb'),
+				what: __('Since version 7.2, WordPress sends visitors of example.com/random/ to a random post. With this on, that address shows "not found".', 'wptb'),
+				how: __('Answers /random/ and the addresses below it (e.g. /random/category/news/) with 404, and ignores the "random" parameter that does the same on the homepage and on archive pages (e.g. example.com/?random).', 'wptb'),
+				why: __('Hardly any site links to a random post, so visitors only end up there by accident. Without a blog, the address makes no sense at all.', 'wptb'),
+				sideEffects: __('The base for random addresses under Settings → Permalinks no longer has an effect. A page of your own with the address /random/ still works.', 'wptb'),
+			),
 		];
 	}
 
@@ -121,6 +131,10 @@ final class BlogModule implements Module {
 			$this->attachmentPages = false;
 			add_filter('pre_option_wp_attachment_pages_enabled', static fn (): string => '0');
 			add_action('template_redirect', [$this, 'handleAttachmentPages'], 11);
+		}
+
+		if ($settings->get('blog', 'disable_random') === true) {
+			add_action('parse_request', [$this, 'handleRandomRequest']);
 		}
 
 		if (!$this->posts && !$this->archives && !$this->feeds) {
@@ -195,6 +209,18 @@ final class BlogModule implements Module {
 			}
 			NotFound::send();
 		}
+	}
+
+	/**
+	 * WordPress' own switch (the filter wp_enable_random_content_redirect) also removes the rewrite rules, which are
+	 * stored: until they are rebuilt, /random/ would show the homepage, or stay gone after switching this off.
+	 */
+	public function handleRandomRequest(WP $wp): void {
+		wp_parse_str((string) $wp->matched_query, $matched);
+		if (isset($matched['random'])) {
+			$wp->query_vars = ['error' => '404'];
+		}
+		unset($wp->query_vars['random']);
 	}
 
 	/**
